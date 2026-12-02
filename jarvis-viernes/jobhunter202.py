@@ -335,10 +335,15 @@ class JobHunter:
         a = self.data['postulaciones'].get(app_id)
         if not a: raise ValueError('Postulación inexistente.')
         return a
+    @staticmethod
+    def _require_open(application):
+        if application['estado'] == 'enviada (simulación)':
+            raise ValueError('La postulación ya se envió en simulación y quedó cerrada.')
+
     def edit(self, app_id, campos=None, perfil_cv=None):
         with self.lock:
             a = self.get(app_id)
-            if a['estado'] in ('enviada (simulación)',): raise ValueError('Ya se envió: no se puede editar.')
+            self._require_open(a)
             if campos is not None:
                 if not isinstance(campos, dict): raise ValueError('Campos inválidos.')
                 for f in a['campos']:
@@ -349,6 +354,7 @@ class JobHunter:
     def approve(self, app_id, fp):
         with self.lock:
             a = self.get(app_id)
+            self._require_open(a)
             if fp != fingerprint(a): raise ValueError('La postulación cambió desde que la viste. Revisala de nuevo.')
             if any(not f['value'] for f in a['campos'] if f['key'] in ('nombre', 'email')): raise ValueError('Faltan datos obligatorios.')
             a['aprobacion'] = {'huella': fp, 'time': time.time()}; a['estado'] = 'aprobada'
@@ -358,7 +364,7 @@ class JobHunter:
             self._log('Aprobada por Gonza', app_id); self._save(); return a
     def reject(self, app_id, motivo=''):
         with self.lock:
-            a = self.get(app_id); a['estado'] = 'rechazada'; a['aprobacion'] = None; a['motivo_rechazo'] = (motivo or '')[:300]
+            a = self.get(app_id); self._require_open(a); a['estado'] = 'rechazada'; a['aprobacion'] = None; a['motivo_rechazo'] = (motivo or '')[:300]
             for k in a['analisis']['brechas'][:6]: self.data['aprendido'][k] = max(-1.0, self.data['aprendido'].get(k, 0) - 0.1)
             self._log('Rechazada por Gonza', app_id); self._save(); return a
     def send(self, app_id):
@@ -389,7 +395,10 @@ class JobHunter:
     def translate(self, app_id, ask):
         """CV al inglés con J.A.R.V.I.S. (ChatGPT). Se valida que no cambien empresas, fechas, números ni cantidad de logros."""
         with self.lock:
-            a = self.get(app_id); src = a.get('cv_es') or a['cv']
+            a = self.get(app_id)
+            self._require_open(a)
+            original = fingerprint(a)
+            src = json.loads(json.dumps(a.get('cv_es') or a['cv']))
             keep = {k: src[k] for k in ('perfil', 'competencias', 'formacion', 'cursos', 'idiomas')}
             keep['experiencia'] = [{'rol': j['rol'], 'logros': j['logros']} for j in src['experiencia']]
         prompt = ('Traducí al inglés profesional este JSON de un CV. Devolvé SOLO el JSON con la misma estructura y la misma cantidad de elementos. '
@@ -402,6 +411,9 @@ class JobHunter:
         nums = lambda o: sorted(re.findall(r'\d+', json.dumps(o, ensure_ascii=False)))
         if not ok or nums(tr) != nums(keep): raise ValueError('La traducción no respetó la estructura o cambió números: no se aplicó. Probá de nuevo.')
         with self.lock:
+            self._require_open(a)
+            if fingerprint(a) != original:
+                raise ValueError('La postulación cambió durante la traducción. Volvé a revisarla.')
             a['cv_es'] = src
             cv = json.loads(json.dumps(src)); cv['idioma'] = 'en'
             for k in ('perfil', 'competencias', 'formacion', 'cursos', 'idiomas'): cv[k] = tr.get(k, cv[k])

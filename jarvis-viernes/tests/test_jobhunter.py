@@ -39,6 +39,21 @@ class JobHunterFlow(unittest.TestCase):
         j2 = jh.JobHunter(self.d / 'jh.enc', self.v); j2.send(a['id'])  # y tras reiniciar tampoco duplica
         self.assertEqual(len(j2.get(a['id'])['envios']), 1); self.assertIn('simulación', j2.get(a['id'])['estado'])
 
+    def test_simulated_application_stays_closed_after_restart(self):
+        ident = self.new()['id']
+        huella = self.j.view(ident)['huella']
+        self.j.approve(ident, huella)
+        self.j.send(ident)
+        reopened = jh.JobHunter(self.d / 'jh.enc', self.v)
+        for operation in (
+            lambda: reopened.approve(ident, huella),
+            lambda: reopened.reject(ident, 'prueba'),
+            lambda: reopened.translate(ident, lambda _: self.fail('No debe consultar al proveedor')),
+        ):
+            with self.assertRaisesRegex(ValueError, 'quedó cerrada'):
+                operation()
+        self.assertEqual(len(reopened.send(ident)['envios']), 1)
+
     def test_learns_only_approved_answers_and_dedup(self):
         a = self.new(); self.j.edit(a['id'], campos={'pretension': 'a convenir'})
         b = self.new(empresa='Otra', url='https://otra.com/job')

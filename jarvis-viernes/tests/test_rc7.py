@@ -41,19 +41,20 @@ class ApproveEndpoint(unittest.TestCase):
         import threading, base64, shutil
         from unittest.mock import patch
         from urllib.request import Request, urlopen
-        from server import Bridge, LocalStore, ThreadingHTTPServer, make_handler
+        from server import Bridge, LocalStore, ThreadingHTTPServer, make_handler, VERSION
         t = Path(tempfile.mkdtemp()); data = t / 'datos'; (data / 'actualizaciones').mkdir(parents=True); src = t / 'src'; src.mkdir(); (src / 'app.js').write_text('x')
-        z, _, _ = publicar114.build(src, '2.0.3', '', None, data / 'actualizaciones')
+        next_version = str(up.version_tuple(VERSION)[0] + 1) + '.0.0'
+        z, _, _ = publicar114.build(src, next_version, '', None, data / 'actualizaciones')
         v = Vault(os.urandom(32)); b = Bridge(LocalStore(data / 'historial.sqlite3', v), type('P', (), {'demo': False, 'ready': lambda s: True})())
         b.data_dir = data; b.shutdown_callback = lambda: None
         srv = ThreadingHTTPServer(('127.0.0.1', 0), make_handler(b, 'clave')); threading.Thread(target=srv.serve_forever, daemon=True).start(); url = f'http://127.0.0.1:{srv.server_port}'
-        info = up.inspect(z, '2.0.0-rc7')
+        info = up.inspect(z, VERSION)
         with patch('actualizador114.spawn') as sp:
             body = json.dumps({'file': str(z), 'sha256': info['sha256'], 'confirm': 'ACTUALIZAR', 'approve': True}).encode()
             r = Request(url + '/api/update/apply', data=body, method='POST', headers={'Content-Type': 'application/json', 'Origin': url, 'Authorization': 'Basic ' + base64.b64encode(b'jarvis:clave').decode()})
             with urlopen(r, timeout=10) as res: self.assertEqual(res.status, 200)
             plan = json.loads((data / 'updates' / 'plan.json').read_text()); sp.assert_called_once()
-            aprobacion116.verify(plan['staging'], data, '2.0.3')
+            aprobacion116.verify(plan['staging'], data, next_version)
         srv.shutdown(); srv.server_close()
 
 if __name__ == '__main__': unittest.main()

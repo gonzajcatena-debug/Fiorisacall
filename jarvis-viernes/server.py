@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='2.0.2'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='2.0.3'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MAX_BODY=20000; MAX_CORE_BODY=400000; MAX_TEXT=4000  # 1.14: los lotes importados pueden pesar más que una orden
 ROUTES={'jarvis','viernes','ambos','auto'}
@@ -137,7 +137,7 @@ class Bridge:
             self.review_queue=ReviewQueue(Path(store.path).parent/'reviews.sqlite3',store.vault)
             from respuestas115 import SavedAnswers  # rc5: respuestas de ChatGPT guardadas solas, aparte de lo enseñado
             self.saved=SavedAnswers(Path(store.path).parent/'respuestas115.enc',store.vault)
-            from jobhunter202 import JobHunter  # 2.0.2: Job Hunter dentro de Jarvis (modo práctica, cifrado)
+            from jobhunter202 import JobHunter  # 2.0.3: Job Hunter dentro de Jarvis (modo práctica, cifrado)
             self.jobs=JobHunter(Path(store.path).parent/'jobhunter202.enc',store.vault,ROOT/'PERFIL-GONZA.json')
         self.last_saved=None
         # Recovery is safe only for the single local server. Do not touch active cloud workers.

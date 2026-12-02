@@ -1,0 +1,6 @@
+2.0.3 | Corrección de Job Hunter sobre la entrega 71
+
+Una postulación ya enviada en simulación queda cerrada para edición,
+aprobación, rechazo y traducción. Repetir Enviar devuelve el mismo registro.
+Si cambia una postulación mientras se espera una traducción, se descarta
+esa traducción y se pide volver a revisar los datos antes de aplicarla.
