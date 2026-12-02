@@ -1,2 +1,3 @@
-# JARVIS–VIERNES 1.13 RC1
-Candidata para revisión cruzada. Consultar LEEME-1.13-CANDIDATA.txt y RESULTADOS-1.13.txt antes de instalar. Los documentos anteriores corresponden a versiones históricas. Datos persistentes: 1.09. No se publicaron credenciales ni se ejecutaron consultas reales.
+J.A.R.V.I.S. – VIERNES 1.14 — asistente personal privado (Windows, Lenovo como servidor local).
+Empezá por LEEME-1.14.txt. Cambios técnicos: CAMBIOS-1.14-VIERNES.txt. Resultados: RESULTADOS-1.14.txt.
+Icono: JARVIS.pyw (INSTALAR-ACCESO-DIRECTO.vbs). Pruebas: PRUEBAS.bat.

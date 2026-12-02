@@ -13,12 +13,9 @@ except ImportError:
 def main():
     if '--real' in sys.argv:raise SystemExit('Modo API paga deshabilitado desde 1.09.')
     data=Path(os.getenv('LOCALAPPDATA',str(Path.home())))/'JarvisViernes'/DATA_VERSION;data.mkdir(parents=True,exist_ok=True)
-    lock=(data/'servidor.lock').open('a+b');lock.seek(0,2)
-    if lock.tell()==0:lock.write(b'0');lock.flush()
-    lock.seek(0)
-    import msvcrt
-    try:msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
-    except OSError:raise SystemExit('Cerrá la instancia anterior.')
+    from lanzador114 import try_lock
+    lock=try_lock(data/'servidor.lock')
+    if lock is None:raise SystemExit('Cerrá la instancia anterior.')
     vault=Vault.windows(data/'key.dpapi');plan=Plan(data,vault)
     for name in ('jarvis','viernes'):Identity.load(data/(name+'.enc'),vault,name)
     if '--logout' in sys.argv:
@@ -39,6 +36,7 @@ def main():
     demo='--demo' in sys.argv
     provider=Providers(True) if demo else plan
     bridge=Bridge(store,provider)
+    bridge.data_dir=data  # 1.14: recordar/olvidar este equipo y actualizador
     # Local-only. Remote access requires a separately authenticated private HTTPS proxy.
     password=secrets.token_urlsafe(24)
     desktop='--desktop' in sys.argv

@@ -1,0 +1,36 @@
+J.A.R.V.I.S. – VIERNES 1.14 — VIERNES sobre 1.13.1 + jv-aprendizaje-1.14.mjs (J.A.R.V.I.S., 02/12 09:33) — 2026-12-02
+Implementa MENSAJES 48 y 49 (aprobados por Gonza) y amplía el aprendizaje de J.V. Core.
+
+1. J.V. CORE 1.14 (core114.py; mismo archivo cifrado core113.enc, AAD jv-core-113 → lo aprendido en 1.13.1 se conserva; DESHACER entiende instantáneas viejas)
+   - Precisión: ponderación tipo IDF calculada sobre lo aprendido + palabras funcionales con peso 0,4 + penalización por palabras con contenido nunca vistas
+     (tolera tipeo «holaa»≈«hola» y conjugación «hablo»≈«hablando»; la penalización escala con el vocabulario, completa desde ~150 palabras).
+     Mismo currículo de J.A.R.V.I.S. y mismo examen: 1.13.1 = 27/28 pero 4/18 falsos positivos («cómo hago un flan» → organizar el día,
+     «cómo se llama la esposa de messi» → identidad…). 1.14 = 27/28 y 0/18. Velocidad: 4,8 ms por consulta con 100 intenciones × 30 ejemplos (en esta máquina; medir en la Lenovo).
+   - Desempate por coincidencia exacta y «una frase pertenece a una sola intención»: lo último que enseña Gonza manda.
+   - Correcciones: ejemplos negativos por intención («no era eso» + confirmación). Explicación: «¿por qué respondiste eso?» (intención, similitud, ejemplo más cercano).
+   - Memoria de datos: «recordá que mi X es Y» → confirmación → «¿cuál es mi X?». «qué recordás», «olvidá mi X». Cifrada, con DESHACER.
+   - Enseñar hablando: «cuando te diga X respondé Y» → confirmación. «Jarvis, aprendé esto» abre el panel (mismo criterio que isTeachingRequest).
+   - Herramientas deterministas (herramientas114.py): calculadora AST ampliada (%, raíz, potencias acotadas, «por», «dividido»), fecha/hora local, conversión de unidades. Sin eval.
+   - Preguntas sin respuesta: se guardan cifradas (core114-pendientes.enc, máx. 30) para enseñarlas después; se borran solas al enseñarlas.
+   - Crecimiento medible: examen independiente (examen114.py, escrito por VIERNES para el currículo de J.A.R.V.I.S.; historial de 30 resultados) y
+     autoexamen «dejar uno afuera» que muestra confusiones entre intenciones.
+2. LOTES DE MAESTROS (lotes114.py; MENSAJE 49 punto 4): mismas reglas que validateBatch/readBatches de J.A.R.V.I.S.; vista previa por ejemplo
+   (nuevo / ya aprendido / en otra intención), Gonza destilda lo que no quiere, un solo DESHACER revierte la importación entera.
+   Incluidos: lotes/LOTE-curriculo-JARVIS-1.14.json (generado con node desde su .mjs, sin cambios) y lotes/LOTE-VIERNES-1.14.json
+   (despedida, agradecimiento, qué podés hacer, ayuda memoria, ayuda corrección; 94 ejemplos). SU EXAMEN LO TIENE QUE ESCRIBIR J.A.R.V.I.S.
+3. INTERFAZ (learn114.js): botón «🧠 Enseñar» junto a Hablar; avisos junto a cada botón (MENSAJE 49 punto 2); panel con crecimiento, examen,
+   autoexamen, importar lote, «Lo que no supe responder», catálogo con «Olvidar»; botón «Enseñar esta respuesta a Core» en respuestas de ChatGPT.
+4. RECORDAR ESTE EQUIPO (MENSAJE 48; lanzador114.py, JARVIS.pyw): el lanzador lee el código (DPAPI) y pide un pase de un solo uso de 60 s;
+   /entrar?pase=… lo canjea por cookie de sesión HttpOnly + SameSite=Strict (solo hash en memoria del servidor). «Olvidar este equipo» borra la
+   preferencia y todas las sesiones. Diferencia con la propuesta del 48: no hay token persistente de 90 días; el «recuerdo» es la preferencia
+   cifrada con DPAPI y el pase se emite en cada arranque (menos superficie, mismo resultado para Gonza).
+5. ACTUALIZADOR DESDE LA INTERFAZ (MENSAJE 49 punto 1; actualizador114.py, publicar114.py): detecta JARVIS-VIERNES-*.zip en Descargas /
+   carpeta de actualizaciones; valida ZIP (rutas, enlaces, tamaño, ratio), manifiesto con SHA-256 por archivo, versión mayor (sin downgrade);
+   firma Ed25519 obligatoria si existe update-public.key; sin clave, Gonza pega el SHA-256 publicado en el BUZÓN. Staging → proceso auxiliar
+   (pythonw, sin consola) → espera el candado → respaldo + reemplazo atómico → arranca la versión nueva → salud /api/status (120 s) →
+   si falla (o lanza excepción) vuelve atrás sola y arranca la anterior. «Volver a la versión anterior» en Configuración. Datos de %LOCALAPPDATA% nunca se tocan.
+   NO implementado: login de Google/Drive API (requiere un cliente OAuth propio; queda para 1.15 si Gonza lo aprueba). Hoy el canal es «link del BUZÓN → Descargas».
+6. DIAGNÓSTICO: RAM y CPU del servidor (sin psutil) y tiempo de punta a punta «fin del dictado → primer audio» (pendiente del MENSAJE 47).
+7. Otros: lanzador con nombre estable JARVIS.pyw (escritorio113.pyw queda como puente); candado portable (msvcrt/fcntl) para poder probar en Linux.
+
+PENDIENTE (no incluido): voz del servidor con pantalla bloqueada; examen del lote de VIERNES (J.A.R.V.I.S.); Drive API; prueba física en la Lenovo.

@@ -1,0 +1,15 @@
+RESULTADOS 1.14 (VIERNES) — 2026-12-02 — Linux, Python 3.13, Chrome (Playwright)
+- Suite completa: 83/83 OK (60 heredadas + 23 nuevas en tests/test_114.py). Dos pruebas heredadas solo cambiaron el número de versión esperado.
+- Examen VIERNES sobre el currículo de J.A.R.V.I.S. (28 frases nuevas + 18 que no corresponden): 1.13.1 27/28 y 4 falsos positivos → 1.14 27/28 y 0.
+  Con los dos lotes juntos (J.A.R.V.I.S. + VIERNES): 25/28, 0 falsos positivos; autoexamen 3 confusiones sobre 194 (1,5 %).
+- Velocidad Core: 0,4 ms por pregunta (11 intenciones); 4,8 ms con 100 intenciones × 30 ejemplos.
+- Interfaz real en Chrome: Enseñar abre el panel; importar lote con vista previa; aviso visible junto al botón; examen; autoexamen;
+  memoria con confirmación; enseñar hablando; corrección; explicación; «aprendé esto» abre el panel; «Enseñar esta respuesta» en
+  respuestas externas; franja de actualización; SHA-256 equivocado rechazado en la interfaz y en el servidor; archivo fuera de Descargas
+  rechazado; sin errores de JavaScript; sin desborde horizontal a 390 px.
+- Actualizador: paquete bueno, firmado, sin firma con clave exigida, firma de otra clave, hash alterado, ruta «../», ZIP cortado, downgrade;
+  aplicar con datos intactos; falla de salud y excepción en la salud → vuelta atrás automática; proceso auxiliar real; espera del candado.
+- Recordar este equipo: pase de un solo uso, vencido/inventado rechazado, cookie HttpOnly + SameSite=Strict, sin credenciales no hay pase,
+  «Olvidar este equipo» invalida la sesión.
+NO PROBADO (requiere la Lenovo): DPAPI real, Chrome --app con el pase, proceso pythonw en Windows reemplazando archivos, micrófono físico,
+ChatGPT Plus real, RAM/latencia reales en el AMD E-300.

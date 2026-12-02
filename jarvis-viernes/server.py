@@ -1,18 +1,22 @@
 """J.A.R.V.I.S. – VIERNES | bounded, private single-owner bridge."""
-import base64, hashlib, hmac, json, os, re, sqlite3, threading, uuid, time
+import base64, hashlib, hmac, json, os, re, secrets, sqlite3, subprocess, sys, threading, uuid, time
+from urllib.parse import urlsplit, parse_qs
 from datetime import datetime, timezone
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='1.13.1'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='1.14'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
-J='J.A.R.V.I.S.'; V='VIERNES'; MAX_BODY=20000; MAX_TEXT=4000
+J='J.A.R.V.I.S.'; V='VIERNES'; MAX_BODY=20000; MAX_CORE_BODY=400000; MAX_TEXT=4000  # 1.14: los lotes importados pueden pesar más que una orden
 ROUTES={'jarvis','viernes','ambos','auto'}
 def now(): return datetime.now(timezone.utc).isoformat()
 def encode(x): return json.dumps(x,ensure_ascii=False,separators=(',',':'))
 class Invalid(Exception): pass
+def atomic_write(p,b):
+    from secure109 import atomic
+    atomic(p,b)
 class ProviderError(Exception): pass
 
 class LocalStore:
@@ -128,7 +132,7 @@ class Bridge:
         self.store=store; self.providers=providers; self.lock=threading.Lock(); self.presence_lock=threading.Lock(); self.presences={}; self.partial_lock=threading.Lock(); self.partial=None; self.review_queue=None; self.core=None; self.shutdown_callback=None
         if isinstance(store,LocalStore) and store.vault is not None:
             from cola111 import ReviewQueue
-            from core113 import Core
+            from core114 import Core  # 1.14 VIERNES: mismo archivo cifrado que 1.13 (lo aprendido se conserva)
             self.core=Core(Path(store.path).parent/'core113.enc',store.vault)
             self.review_queue=ReviewQueue(Path(store.path).parent/'reviews.sqlite3',store.vault)
         # Recovery is safe only for the single local server. Do not touch active cloud workers.
@@ -175,10 +179,12 @@ class Bridge:
             rec={'id':ident,'created':now(),'question':q,'target':target,'collaborate':collab,'output':output,'demo':self.providers.demo,'local_only':local_only,'status':'running','events':[],'answer':None,'error':None}
             if not self.store.create(rec): return self.store.get(ident)
             started_local=time.monotonic()
-            local=self.core.answer(q) if self.core and target=='jarvis' and not collab else None
-            if local or local_only or not self.providers.ready():
-                answer,kind=local or ('Todavía no sé resolver esto localmente. Podés enseñarme una intención o autorizar una consulta externa.', 'abstención')
+            handled=self.core.handle(q) if self.core and target=='jarvis' and not collab else None
+            if not handled and self.core and target=='jarvis' and not collab: self.core.note_unknown(q)  # 1.14: lo que Core no supo queda para enseñarle
+            if handled or local_only or not self.providers.ready():
+                answer,kind=(handled['answer'],handled['kind']) if handled else ('Todavía no sé resolver esto localmente. Podés enseñarme con «cuando te diga … respondé …», con Enseñar, o autorizar una consulta externa.', 'abstención')
                 rec.update(answer=answer,status='done',source='core_local',origin='J.V. Core · '+kind,demo=False,timing={'provider_ms':round((time.monotonic()-started_local)*1000),'first_text_ms':0})
+                if handled and handled.get('action'): rec['core_action']=handled['action']
                 rec['events']=[{'from':'J.V. Core','to':'USUARIO','kind':'answer','text':answer,'time':now(),'usage':{}}];self.store.put(rec);return rec
             rec['origin']='Simulación' if self.providers.demo else ('ChatGPT' if getattr(self.providers,'single_agent',False) else 'Proveedor externo')
             # Context limited to complete prior turns, to bound cost and prevent duplicated requests.
@@ -222,8 +228,30 @@ class Bridge:
             return rec
         finally: self.lock.release()
 
+def process_usage():
+    """1.14: memoria y CPU del servidor, sin dependencias externas."""
+    out={'cpu_s':round(time.process_time(),2),'ram_mb':None}
+    try:
+        if os.name=='nt':
+            import ctypes
+            from ctypes import wintypes
+            class PMC(ctypes.Structure):_fields_=[('cb',wintypes.DWORD),('PageFaultCount',wintypes.DWORD)]+[(n,ctypes.c_size_t) for n in ('PeakWorkingSetSize','WorkingSetSize','QuotaPeakPagedPoolUsage','QuotaPagedPoolUsage','QuotaPeakNonPagedPoolUsage','QuotaNonPagedPoolUsage','PagefileUsage','PeakPagefileUsage')]
+            c=PMC();c.cb=ctypes.sizeof(c);h=ctypes.windll.kernel32.GetCurrentProcess()
+            if ctypes.windll.psapi.GetProcessMemoryInfo(h,ctypes.byref(c),c.cb):out['ram_mb']=round(c.WorkingSetSize/1048576,1)
+        else:
+            with open('/proc/self/statm') as f:out['ram_mb']=round(int(f.read().split()[1])*os.sysconf('SC_PAGE_SIZE')/1048576,1)
+    except Exception:pass
+    return out
+
 def make_handler(bridge,password=''):
     failures={}; blocked={}; fail_lock=threading.Lock()
+    # 1.14 VIERNES: «Recordar este equipo». Pases de un solo uso (60 s) que solo emite el lanzador autenticado,
+    # canjeados por una cookie de sesión HttpOnly + SameSite=Strict. Viven en memoria: al reiniciar, se pide un pase nuevo.
+    tickets={}; sessions=set(); auth_lock=threading.Lock()
+    def data_dir(): return getattr(bridge,'data_dir',None) or (Path(bridge.store.path).parent if isinstance(bridge.store,LocalStore) else None)
+    def update_key():
+        d=data_dir();k=d/'update-public.key' if d else None
+        return k.read_bytes() if k and k.is_file() else None
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args): pass
         def reply(self,code,body,ctype='application/json; charset=utf-8',extra=None,cache='no-store'):
@@ -246,6 +274,7 @@ def make_handler(bridge,password=''):
         def authorized(self):
             if not self.host_ok(): return False
             if not password: return True
+            if self.session_ok(): return True
             ip=self.client_address[0]; t=time.monotonic()
             expected='Basic '+base64.b64encode(('jarvis:'+password).encode()).decode(); given=self.headers.get('Authorization','')
             correct=hmac.compare_digest(given.encode(),expected.encode())
@@ -272,18 +301,50 @@ def make_handler(bridge,password=''):
             if code==429:
                 self.reply(429,{'error':'Demasiados intentos. Esperá 10 minutos.'}); return False
             self.reply(401,{'error':'Acceso privado.'},extra={'WWW-Authenticate':'Basic realm="JARVIS-VIERNES", charset="UTF-8"'}); return False
+        def session_ok(self):
+            for part in (self.headers.get('Cookie') or '').split(';'):
+                k,_,v=part.strip().partition('=')
+                if k=='jv114' and v:
+                    h=hashlib.sha256(v.encode()).hexdigest()
+                    with auth_lock: return h in sessions
+            return False
+        def enter(self):
+            if not self.host_ok(): return
+            q=parse_qs(urlsplit(self.path).query).get('pase',[''])[0]; t=time.monotonic(); ok=False
+            with auth_lock:
+                for k in [k for k,v in tickets.items() if v<=t]: tickets.pop(k,None)
+                h=hashlib.sha256(q.encode()).hexdigest()
+                if q and h in tickets: tickets.pop(h); ok=True
+                if ok:
+                    token=secrets.token_urlsafe(32); sessions.add(hashlib.sha256(token.encode()).hexdigest())
+            if not ok: return self.reply(403,'Pase vencido o ya usado. Cerrá esta ventana y abrí Jarvis desde el icono.'.encode(),'text/plain; charset=utf-8')
+            self.reply(303,b'',extra={'Location':'/','Set-Cookie':'jv114='+token+'; HttpOnly; SameSite=Strict; Path=/'})
         def do_GET(self):
+            if self.path.startswith('/entrar?'): return self.enter()
             if not self.authorized(): return
             if self.path=='/core.png': return self.reply(200,(ROOT/'core.png').read_bytes(),'image/png',cache='private, max-age=86400')  # 1.1.1: la imagen (1,9 MB) no se vuelve a descargar en cada recarga
-            if self.path in ('/','/index.html','/app.js','/style.css'):
-                name='index.html' if self.path=='/' else self.path[1:]; typ={'index.html':'text/html','app.js':'application/javascript','style.css':'text/css'}[name]
+            if self.path in ('/','/index.html','/app.js','/learn114.js','/style.css'):
+                name='index.html' if self.path=='/' else self.path[1:]; typ={'index.html':'text/html','app.js':'application/javascript','learn114.js':'application/javascript','style.css':'text/css'}[name]
                 return self.reply(200,(ROOT/name).read_bytes(),typ+'; charset=utf-8')
             if self.path=='/api/status': return self.reply(200,{'version':VERSION,'plan':getattr(bridge.providers,'single_agent',False),'demo':bridge.providers.demo,'ready':bridge.providers.ready() or bridge.core is not None,'provider_ready':bridge.providers.ready(),'model':getattr(bridge.providers,'model',None),'core':bridge.core is not None,'storage':'firestore' if isinstance(bridge.store,CloudStore) else 'sqlite'})
             if self.path=='/api/core': return self.reply(200,{'enabled':bridge.core is not None,**(bridge.core.stats() if bridge.core else {})})
             if self.path=='/api/diagnostic':
                 times=sorted(x['timing']['provider_ms'] for x in bridge.store.recent(30) if x.get('timing') and x.get('source')!='core_local' and x['status']=='done')
-                return self.reply(200,{'model':getattr(bridge.providers,'model',None),'samples':len(times),'p50_ms':times[(len(times)-1)//2] if times else None,'p95_ms':times[max(0,__import__('math').ceil(len(times)*.95)-1)] if times else None,'local':sum(x.get('source')=='core_local' for x in bridge.store.recent(30))})
+                return self.reply(200,{'model':getattr(bridge.providers,'model',None),'samples':len(times),'p50_ms':times[(len(times)-1)//2] if times else None,'p95_ms':times[max(0,__import__('math').ceil(len(times)*.95)-1)] if times else None,'local':sum(x.get('source')=='core_local' for x in bridge.store.recent(30)),'process':process_usage(),'version':VERSION})
             if self.path=='/api/live': return self.reply(200,bridge.live())
+            if self.path=='/api/core/catalog': return self.reply(200,bridge.core.catalog() if bridge.core else {'intents':[],'facts':[],'unknown':[]})
+            if self.path=='/api/core/lotes':
+                from lotes114 import bundled
+                return self.reply(200,{'lotes':bundled(ROOT)})
+            if self.path=='/api/device':
+                d=data_dir(); return self.reply(200,{'remembered':bool(d and (d/'recordar-equipo.enc').is_file()),'session':self.session_ok()})
+            if self.path=='/api/update/check':
+                d=data_dir()
+                if d is None: return self.reply(200,{'version':VERSION,'available':None,'message':'Actualizador no disponible en este modo.'})
+                import actualizador114 as up
+                best,rejected=up.find(d,VERSION,update_key())
+                last=up.last_result(d)
+                return self.reply(200,{'version':VERSION,'available':best,'rejected':rejected,'signing':update_key() is not None,'last':last,'folders':[str(x) for x in up.search_dirs(d)]})
             if self.path=='/api/update-status':
                 # Read-only: source and trusted key must be provisioned locally, not via HTTP.
                 source=os.getenv('JV_UPDATE_DIR'); data=Path(bridge.store.path).parent if isinstance(bridge.store,LocalStore) else None
@@ -302,21 +363,75 @@ def make_handler(bridge,password=''):
             self.reply(404,{'error':'No encontrado.'})
         def do_POST(self):
             if not self.authorized(): return
-            if self.path not in ('/api/chat','/api/presence','/api/clear','/api/reviews','/api/core','/api/shutdown'): return self.reply(404,{'error':'No encontrado.'})
+            if self.path not in ('/api/chat','/api/presence','/api/clear','/api/reviews','/api/core','/api/shutdown','/api/launch-ticket','/api/device/forget','/api/update/apply','/api/update/revert'): return self.reply(404,{'error':'No encontrado.'})
             origin=self.headers.get('Origin');host=self.headers.get('Host');
             if self.headers.get_content_type()!='application/json' or self.headers.get('Sec-Fetch-Site')=='cross-site' or (origin and origin not in ('http://'+host,'https://'+host)): return self.reply(415,{'error':'Origen o formato no permitido.'})
             try:
                 n=int(self.headers.get('Content-Length','0'))
-                if n<1 or n>MAX_BODY: return self.reply(413,{'error':'Solicitud demasiado grande o vacía.'})
+                if n<1 or n>(MAX_CORE_BODY if self.path=='/api/core' else MAX_BODY): return self.reply(413,{'error':'Solicitud demasiado grande o vacía.'})
                 data=json.loads(self.rfile.read(n))
                 if self.path=='/api/core':
                     if not bridge.core or not isinstance(data,dict):raise Invalid('Core cifrado no disponible.')
+                    action=data.get('action')
                     try:
-                        if data.get('action')=='teach':out=bridge.core.teach(data)
-                        elif data.get('action')=='rollback':out=bridge.core.rollback(data.get('confirm'))
+                        if action=='teach':out=bridge.core.teach(data)
+                        elif action=='rollback':out=bridge.core.rollback(data.get('confirm'))
+                        elif action=='preview':
+                            from lotes114 import preview
+                            out={'batches':preview(bridge.core,data.get('text'))}
+                        elif action=='import':
+                            from lotes114 import validate_batch
+                            batches=data.get('batches')
+                            if not isinstance(batches,list):raise ValueError('Lotes inválidos.')
+                            out=bridge.core.teach_many([validate_batch(b) for b in batches],data.get('confirm'))
+                        elif action=='forget_intent':out=bridge.core.forget_intent(data.get('label'),data.get('confirm'))
+                        elif action=='dismiss_unknown':bridge.core.dismiss_unknown(str(data.get('text',''))[:300]);out=bridge.core.stats()
+                        elif action=='self_check':out=bridge.core.self_check()
+                        elif action=='exam':
+                            from examen114 import EXAMENES
+                            if data.get('name') not in EXAMENES:raise ValueError('Examen inexistente.')
+                            out=bridge.core.exam(EXAMENES[data['name']])
                         else:raise ValueError('Acción inválida.')
                     except ValueError as e:raise Invalid(str(e)) from None
                     return self.reply(200,out)
+                if self.path=='/api/launch-ticket':
+                    pase=secrets.token_urlsafe(24)
+                    with auth_lock:
+                        if len(tickets)>20: tickets.clear()
+                        tickets[hashlib.sha256(pase.encode()).hexdigest()]=time.monotonic()+60
+                    return self.reply(200,{'ticket':pase})
+                if self.path=='/api/device/forget':
+                    if data.get('confirm')!='OLVIDAR':raise Invalid('Confirmación necesaria.')
+                    d=data_dir()
+                    if d:(d/'recordar-equipo.enc').unlink(missing_ok=True)
+                    with auth_lock: sessions.clear(); tickets.clear()
+                    return self.reply(200,{'ok':True,'message':'Equipo olvidado. La próxima vez se pedirá el código temporal.'},extra={'Set-Cookie':'jv114=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'})
+                if self.path in ('/api/update/apply','/api/update/revert'):
+                    d=data_dir()
+                    if d is None or not bridge.shutdown_callback:raise Invalid('El actualizador solo funciona en la aplicación de escritorio.')
+                    import actualizador114 as up
+                    from datetime import datetime as _dt
+                    if self.path=='/api/update/apply':
+                        if data.get('confirm')!='ACTUALIZAR':raise Invalid('Confirmación necesaria.')
+                        target=Path(str(data.get('file','')))
+                        if not up.NAME.match(target.name) or target.parent.resolve() not in [x.resolve() for x in up.search_dirs(d)]:raise Invalid('Ubicación de paquete no permitida.')
+                        try:info=up.inspect(target,VERSION,update_key())
+                        except ValueError as e:raise Invalid(str(e)) from None
+                        if not hmac.compare_digest(str(data.get('sha256','')).strip().lower(),info['sha256']):raise Invalid('El SHA-256 no coincide con el del paquete. No se instala nada.')
+                        staging=up.stage(info,d)
+                        plan={'root':str(ROOT),'data':str(d),'staging':str(staging),'backup':str(d/'updates'/('respaldo-'+VERSION+'-'+_dt.now().strftime('%Y%m%d-%H%M%S'))),'version':info['version'],'previous':VERSION}
+                        args=['--aplicar']
+                    else:
+                        if data.get('confirm')!='VOLVER':raise Invalid('Confirmación necesaria.')
+                        last=up.last_result(d)
+                        if not last or not last.get('ok') or not last.get('backup') or last.get('version')!=VERSION:raise Invalid('No hay una actualización reciente para deshacer.')
+                        plan={'root':str(ROOT),'data':str(d),'backup':last['backup'],'previous':last['previous'],'current':VERSION}
+                        args=['--volver']
+                    plan_path=d/'updates'/'plan.json';atomic_write(plan_path,json.dumps(plan).encode())
+                    if not bridge.lock.acquire(blocking=False):raise Invalid('Hay una consulta en curso. Esperá y probá de nuevo.')
+                    up.spawn(args+[str(plan_path)])
+                    self.reply(200,{'ok':True,'message':'Instalando. Jarvis se va a cerrar y volver a abrir solo (puede tardar hasta 2 minutos en la Lenovo).'})
+                    threading.Thread(target=bridge.shutdown_callback,daemon=True).start();return
                 if self.path=='/api/shutdown':
                     if not bridge.shutdown_callback or data.get('confirm')!='APAGAR':raise Invalid('No disponible.')
                     if not bridge.lock.acquire(blocking=False):raise Invalid('Consulta en curso.')
