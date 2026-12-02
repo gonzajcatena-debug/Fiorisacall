@@ -14,7 +14,7 @@ import lotes114, actualizador114 as up, publicar114
 from server import Bridge, LocalStore, ThreadingHTTPServer, make_handler, VERSION
 
 CURRICULO = json.loads((ROOT / 'lotes' / 'LOTE-curriculo-JARVIS-1.14.json').read_text(encoding='utf-8'))
-LOTE_V = json.loads((ROOT / 'lotes' / 'LOTE-VIERNES-1.14.json').read_text(encoding='utf-8'))
+LOTE_V = json.loads((ROOT / 'lotes' / 'LOTE-VIERNES-2.0.0.json').read_text(encoding='utf-8'))
 
 def fresh(tmp, vault=None):
     return Core(Path(tmp) / 'core113.enc', vault or Vault(os.urandom(32)))
@@ -48,6 +48,18 @@ class CoreGrowth(unittest.TestCase):
         s = self.c.self_check()
         self.assertLessEqual(s['wrong'] / s['total'], 0.03, s['confusions'])
         self.assertEqual(self.c.answer('chau jarvis, nos vemos')[1], 'aprendido')
+
+    def test_rc3_development_set(self):
+        """Piso de cobertura con el conjunto de desarrollo de VIERNES (no es el examen oficial)."""
+        sys.path.insert(0, str(ROOT / 'tests')); from desarrollo_rc3 import POSITIVOS, NEGATIVOS
+        self.c.teach_many(CURRICULO, 'APRENDER'); self.c.teach_many(LOTE_V, 'APRENDER')
+        self.assertGreaterEqual(sum(self.c.classify(q)[0] == norm(l) for q, l in POSITIVOS), 27)
+        self.assertLessEqual(len([q for q in NEGATIVOS if self.c.classify(q)[0]]), 1)
+
+    def test_friday_the_day_is_not_the_assistant(self):
+        self.c.teach_many(LOTE_V, 'APRENDER')
+        self.assertIsNone(self.c.handle('el viernes me voy de viaje'))
+        self.assertEqual(self.c.handle('chau viernes')['intent'], 'despedida')
 
     def test_one_undo_reverts_whole_import(self):
         self.c.teach_many(CURRICULO, 'APRENDER'); self.assertEqual(self.c.stats()['intents'], 5)
@@ -105,7 +117,7 @@ class Batches(unittest.TestCase):
         for bad in ({**good, 'source': 'otro'}, {**good, 'examples': []}, {**good, 'examples': ['a'] * 31}, {**good, 'examples': ['Hola', 'hola!']}, {**good, 'label': ' '}, [good] * 21):
             with self.assertRaises(ValueError): lotes114.read_batches(json.dumps(bad))
         with self.assertRaises(ValueError): lotes114.read_batches('{no es json')
-        for name in ('LOTE-curriculo-JARVIS-1.14.json', 'LOTE-VIERNES-1.14.json'):
+        for name in ('LOTE-curriculo-JARVIS-1.14.json', 'LOTE-VIERNES-2.0.0.json'):
             lotes114.read_batches((ROOT / 'lotes' / name).read_text(encoding='utf-8'))
 
 class Http114(unittest.TestCase):
@@ -141,7 +153,7 @@ class Http114(unittest.TestCase):
         self.assertEqual(self.req('/api/core', {'action': 'import', 'batches': CURRICULO})[0], 400)  # sin aprobación
         r = self.chat('hola che'); self.assertEqual(r['source'], 'core_local'); self.assertEqual(self.p.calls, 0)
         exam = json.loads(self.req('/api/core', {'action': 'exam', 'name': 'curriculo-jarvis'})[2]); self.assertGreaterEqual(exam['accuracy'], .9)
-        lotes = json.loads(self.req('/api/core/lotes')[2])['lotes']; self.assertEqual({l['file'] for l in lotes}, {'LOTE-curriculo-JARVIS-1.14.json', 'LOTE-VIERNES-1.14.json'})
+        lotes = json.loads(self.req('/api/core/lotes')[2])['lotes']; self.assertEqual({l['file'] for l in lotes}, {'LOTE-curriculo-JARVIS-1.14.json', 'LOTE-VIERNES-2.0.0.json'})
 
     def test_unknown_goes_to_chatgpt_and_is_kept(self):
         r = self.chat('¿cuál es la capital de Mongolia?'); self.assertEqual(r['origin'], 'ChatGPT'); self.assertEqual(self.p.calls, 1)
@@ -249,6 +261,14 @@ class Updater(unittest.TestCase):
         lock = try_lock(self.data / 'servidor.lock'); plan = self.plan(make_package(self.new, '1.15'))
         t = threading.Timer(1.0, lock.close); t.start()
         self.assertTrue(up.run_apply(plan, start=lambda v, d, tt: True)); t.join()
+
+    def test_release_candidates_order(self):
+        t = up.version_tuple
+        self.assertLess(t('1.14'), t('2.0.0-rc2')); self.assertLess(t('2.0.0-rc2'), t('2.0.0-rc3')); self.assertLess(t('2.0.0-rc3'), t('2.0.0')); self.assertLess(t('2.0.0'), t('2.0.1'))
+        self.assertEqual(up.inspect(make_package(self.new, '2.0.0-rc4'), '2.0.0-rc3')['version'], '2.0.0-rc4')
+        with self.assertRaisesRegex(ValueError, 'no es más nueva'): up.inspect(make_package(self.new, '2.0.0-rc3'), '2.0.0')
+        for bad in ('2.0.0rc3', '2.0.0-beta', 'v2.0'):
+            with self.assertRaises(ValueError): t(bad)
 
     def test_real_package_is_valid(self):
         """El propio paquete 1.14 se puede publicar con su manifiesto (las próximas versiones actualizan desde la interfaz)."""

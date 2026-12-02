@@ -34,4 +34,4 @@ class RevisionTests(unittest.TestCase):
     def test_cache(self):
         self.assertEqual(self.req(None,'/core.png')[0],401)
         self.assertEqual(self.req('test-secret','/core.png')[1]['Cache-Control'],'private, max-age=86400')
-        self.assertEqual(self.req('test-secret')[1]['Cache-Control'],'no-store');self.assertEqual(VERSION,'2.0.0')
+        self.assertEqual(self.req('test-secret')[1]['Cache-Control'],'no-store');self.assertEqual(VERSION,'2.0.0-rc3')

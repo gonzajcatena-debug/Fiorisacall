@@ -24,8 +24,10 @@ def norm(s):
     return ' '.join(re.findall(r'\w+', ''.join(c for c in unicodedata.normalize('NFKD', s.lower()) if not unicodedata.combining(c))))
 
 FILLER = {'jarvis', 'viernes', 'che', 'porfa', 'por', 'favor', 'eh', 'ey', 'hey', 'oye', 'a', 'el', 'la', 'los', 'las', 'un', 'una', 'me', 'te', 'de', 'que', 'y'}
+DAY_NAME = re.compile(r'\b(el|los|este|cada|hasta el|para el|proximo) viernes\b')
 def features(s):
-    words = [w for w in norm(s).split() if w not in FILLER] or norm(s).split()
+    # RC3: «el viernes» es un día, no el nombre del asistente («el viernes me voy de viaje» no es una despedida).
+    words = [w for w in DAY_NAME.sub(lambda m: m.group(1) + ' dia_viernes', norm(s)).split() if w not in FILLER] or norm(s).split()
     f = {'w:' + w: 2.0 for w in words}; padded = ' ' + ' '.join(words) + ' '
     for i in range(len(padded) - 2):
         g = padded[i:i+3]
@@ -231,7 +233,8 @@ class Core:
     def classify(self, q, exclude=None):
         with self.lock:
             s = self.scores(q, exclude)
-            if not s or s[0][0] < THRESHOLD: return None, s
+            if not s: return None, s
+            if s[0][0] < THRESHOLD: return None, s
             if len(s) > 1 and s[0][0] - s[1][0] < MARGIN:
                 # Empate: gana la única intención que tiene exactamente esa frase enseñada (lo último que enseñó Gonza manda).
                 close = [x for x in s if s[0][0] - x[0] < MARGIN]

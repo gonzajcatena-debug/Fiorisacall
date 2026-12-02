@@ -2,7 +2,7 @@
 
 EXAMEN_VIERNES_CURRICULO_JARVIS: escrito por VIERNES para el lote LOTE-curriculo-JARVIS-1.14.json (autor J.A.R.V.I.S.).
 Ninguna frase de este archivo está en el lote de entrenamiento (lo verifica tests/test_114.py).
-El examen del lote de VIERNES (LOTE-VIERNES-1.14.json) fue escrito por J.A.R.V.I.S.
+El examen del lote de VIERNES (LOTE-VIERNES-1.14.json, ampliado en RC3 como LOTE-VIERNES-2.0.0.json) fue escrito por J.A.R.V.I.S.
 """
 EXAMEN_VIERNES_CURRICULO_JARVIS = {
     'nombre': 'Currículo J.A.R.V.I.S. 1.14', 'autor': 'viernes',

@@ -21,11 +21,15 @@ from update109 import safe, apply as apply_files, rollback as rollback_files
 
 MANIFEST = 'MANIFIESTO-ACTUALIZACION.json'; SIGNATURE = 'MANIFIESTO-ACTUALIZACION.sig'; PRODUCT = 'JARVIS-VIERNES'
 MAX_ZIP = 60 * 1024 * 1024; MAX_TOTAL = 150 * 1024 * 1024; MAX_ENTRIES = 400; MAX_RATIO = 120
-NAME = re.compile(r'^JARVIS-VIERNES-\d+\.\d+(?:\.\d+)?[A-Za-z0-9_.-]*\.zip$', re.I)
+NAME = re.compile(r'^JARVIS-VIERNES-\d+\.\d+(?:\.\d+)?[A-Za-z0-9_.-]*\.zip$', re.I)  # incluye JARVIS-VIERNES-2.0.0-rc3.zip
 
+VERSION_RE = re.compile(r'(\d+)\.(\d+)(?:\.(\d+))?(?:-rc(\d+))?')
 def version_tuple(v):
-    if not isinstance(v, str) or not re.fullmatch(r'\d+\.\d+(?:\.\d+)?', v): raise ValueError('Versión inválida')
-    return tuple(map(int, v.split('.'))) + (0,) * (3 - v.count('.') - 1)
+    """RC3: acepta candidatas «2.0.0-rc3». Una candidata queda antes que la final: 2.0.0-rc2 < 2.0.0-rc3 < 2.0.0."""
+    m = VERSION_RE.fullmatch(v) if isinstance(v, str) else None
+    if not m: raise ValueError('Versión inválida')
+    a, b, c, rc = m.groups()
+    return (int(a), int(b), int(c or 0), 0 if rc else 1, int(rc or 0))
 
 def sha256_file(path):
     h = hashlib.sha256()
