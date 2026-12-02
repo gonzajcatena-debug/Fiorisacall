@@ -89,9 +89,9 @@ $('undo-learn').onclick = async () => {
 $('exam-run').onclick = async () => {
   say('exam-notice', 'Tomando examen…', '');
   try {
-    const r = await post('/api/core', { action: 'exam', name: 'curriculo-jarvis' });
-    if (!r.total) { say('exam-notice', 'Core todavía no tiene las intenciones de este examen. Importá primero LOTE-curriculo-JARVIS-1.14.json.', 'err'); return; }
-    say('exam-notice', `Examen «${r.name}» (lo escribió ${r.author.toUpperCase()}, Core nunca vio estas frases): ${r.correct}/${r.total} = ${pct(r.accuracy)} · falsos positivos ${r.false_positives}/${r.negatives} · ${r.ms_per_question} ms por pregunta` + (r.missing_intents.length ? ` · sin enseñar: ${r.missing_intents.join(', ')}` : '') + (r.misses.length ? ` · no reconoció: ${r.misses.map(m => '«' + m.q + '»').join(', ')}` : ''), 'ok');
+    const r = await post('/api/core', { action: 'exam', name: $('exam-choice').value });
+    if (!r.total) { say('exam-notice', 'Core todavía no tiene las intenciones de este examen. Importá primero el lote correspondiente.', 'err'); return; }
+    say('exam-notice', `Examen «${r.name}» (lo escribió ${r.author.toUpperCase()}, frases reservadas para el examen): ${r.correct}/${r.total} = ${pct(r.accuracy)} · falsos positivos ${r.false_positives}/${r.negatives} · ${r.ms_per_question} ms por pregunta` + (r.missing_intents.length ? ` · sin enseñar: ${r.missing_intents.join(', ')}` : '') + (r.misses.length ? ` · no reconoció: ${r.misses.map(m => '«' + m.q + '»').join(', ')}` : ''), 'ok');
     refreshStats();
   } catch (e) { say('exam-notice', e.message, 'err'); }
 };

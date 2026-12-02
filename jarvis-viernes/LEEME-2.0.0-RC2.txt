@@ -1,0 +1,21 @@
+J.A.R.V.I.S.–VIERNES 2.0.0 RC2 | Candidata integrada
+
+Base: entrega 1.14 de Viernes, con el currículo y la interfaz de enseñanza
+ya integrados. Se suman el módulo 2.0.0 y el examen independiente de J.A.R.V.I.S.
+para el lote de Viernes. Desde Enseñar se pueden elegir ambos exámenes.
+
+Comparación con ambos currículos cargados
+                          Core RC1        Core RC2
+Examen de J.A.R.V.I.S.    26/28, 4/18      25/28, 0/18 falsos positivos
+Examen de Viernes          7/15, 3/12       4/15, 0/12 falsos positivos
+
+El motor de Viernes se abstuvo ante las 30 consultas ajenas. También se
+abstuvo frente a más frases válidas. La baja cobertura en el examen del
+lote de Viernes sigue abierta. Guardado y reapertura del Core comprobados
+con un almacén temporal cifrado en Linux. Falta probar Windows en la Lenovo.
+
+Para revisar la candidata, cerrá Jarvis y extraé el ZIP en una carpeta
+separada. Abrí JARVIS.pyw. La RC1 y la RC2 reportan 2.0.0, por lo que
+el actualizador no considera la RC2 una versión posterior a la RC1.
+El acceso automático, DPAPI, el micrófono y la recuperación de actualizaciones
+en Windows requieren revisión en la Lenovo antes de usarla como principal.
