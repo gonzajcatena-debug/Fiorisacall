@@ -23,7 +23,7 @@ class Approval(unittest.TestCase):
         self.assertNotIn(b'PRIVATE', (self.data / 'aprobacion-local.enc').read_bytes())  # la privada queda cifrada
 
     def test_without_approval_nothing_changes(self):
-        self.assertFalse(up.run_apply(self.plan(), start=lambda v, d, t: True)); self.assertEqual((self.root / 'app.js').read_text(), 'viejo')
+        self.assertFalse(up.run_apply(self.plan(approved=False), start=lambda v, d, t: True)); self.assertEqual((self.root / 'app.js').read_text(), 'viejo')
         self.assertIn('aprobación', up.last_result(self.data)['message'])
 
     def test_tampering_after_click_is_rejected(self):
@@ -52,7 +52,7 @@ class ApproveEndpoint(unittest.TestCase):
             body = json.dumps({'file': str(z), 'sha256': info['sha256'], 'confirm': 'ACTUALIZAR', 'approve': True}).encode()
             r = Request(url + '/api/update/apply', data=body, method='POST', headers={'Content-Type': 'application/json', 'Origin': url, 'Authorization': 'Basic ' + base64.b64encode(b'jarvis:clave').decode()})
             with urlopen(r, timeout=10) as res: self.assertEqual(res.status, 200)
-            plan = json.loads((data / 'updates' / 'plan.json').read_text()); self.assertTrue(plan['approved']); sp.assert_called_once()
+            plan = json.loads((data / 'updates' / 'plan.json').read_text()); sp.assert_called_once()
             aprobacion116.verify(plan['staging'], data, '2.0.0-rc9')
         srv.shutdown(); srv.server_close()
 

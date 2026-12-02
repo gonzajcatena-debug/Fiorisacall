@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='2.0.0-rc7'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='2.0.0-rc8'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MAX_BODY=20000; MAX_CORE_BODY=400000; MAX_TEXT=4000  # 1.14: los lotes importados pueden pesar más que una orden
 ROUTES={'jarvis','viernes','ambos','auto'}
@@ -489,12 +489,15 @@ def make_handler(bridge,password=''):
                         if not hmac.compare_digest(str(data.get('sha256','')).strip().lower(),info['sha256']):raise Invalid('El SHA-256 no coincide con el del paquete. No se instala nada.')
                         if data.get('automatic') is True and not info['signed']:
                             raise Invalid('La instalación automática requiere una firma verificada.')
+                        if data.get('automatic') is not True and data.get('approve') is not True:
+                            raise Invalid('Usá Aprobar e instalar para confirmar esta actualización.')
+                        if not isinstance(bridge.store,LocalStore) or bridge.store.vault is None:
+                            raise Invalid('No se pudo acceder a la clave local de aprobación.')
                         try:staging=up.stage(info,d)
                         except ValueError as e:raise Invalid(str(e)) from None
                         plan={'root':str(ROOT),'data':str(d),'staging':str(staging),'backup':str(d/'updates'/('respaldo-'+VERSION+'-'+_dt.now().strftime('%Y%m%d-%H%M%S'))),'version':info['version'],'previous':VERSION}
-                        if data.get('approve') is True and isinstance(bridge.store,LocalStore) and bridge.store.vault is not None:
-                            from aprobacion116 import approve  # rc7: opción C — el clic de Gonza firma con la clave local de esta PC
-                            approve(staging,d,bridge.store.vault,info['version'],info['sha256']); plan['approved']=True
+                        from aprobacion116 import approve
+                        approve(staging,d,bridge.store.vault,info['version'],info['sha256'])
                         args=['--aplicar']
                     else:
                         if data.get('confirm')!='VOLVER':raise Invalid('Confirmación necesaria.')

@@ -25,13 +25,15 @@ def local_key(data, vault):
     atomic(data / PUB_FILE, raw_public(k))
     return k
 
-def _payload(staging, version, sha256):
-    manifest = json.loads((Path(staging) / 'manifest.json').read_text(encoding='utf-8'))
+def _read_manifest(staging):
+    return json.loads((Path(staging) / 'manifest.json').read_text(encoding='utf-8'))
+
+def _payload(manifest, version, sha256):
     return canon({'version': version, 'sha256': sha256, 'manifest': manifest})
 
 def approve(staging, data, vault, version, sha256):
     k = local_key(data, vault)
-    record = {'version': version, 'sha256': sha256, 'time': time.time(), 'signature': b64(k.sign(_payload(staging, version, sha256)))}
+    record = {'version': version, 'sha256': sha256, 'time': time.time(), 'signature': b64(k.sign(_payload(_read_manifest(staging), version, sha256)))}
     atomic(Path(staging) / 'aprobacion.json', json.dumps(record).encode())
     log = Path(data) / 'updates' / 'aprobaciones.json'
     try: history = json.loads(log.read_text(encoding='utf-8'))
@@ -45,6 +47,7 @@ def verify(staging, data, version):
     if not rec_path.exists() or not pub_path.exists(): raise ValueError('Falta tu aprobación para esta versión.')
     rec = json.loads(rec_path.read_text(encoding='utf-8'))
     if rec.get('version') != version: raise ValueError('La aprobación es de otra versión.')
-    try: Ed25519PublicKey.from_public_bytes(pub_path.read_bytes()).verify(un64(rec['signature']), _payload(staging, version, rec['sha256']))
+    manifest = _read_manifest(staging)
+    try: Ed25519PublicKey.from_public_bytes(pub_path.read_bytes()).verify(un64(rec['signature']), _payload(manifest, version, rec['sha256']))
     except (InvalidSignature, ValueError, KeyError): raise ValueError('La firma de tu aprobación no coincide con lo preparado. No se instala nada.') from None
-    return rec
+    return manifest

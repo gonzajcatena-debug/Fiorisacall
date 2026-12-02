@@ -203,6 +203,8 @@ class Updater(unittest.TestCase):
         (self.data / 'historial.sqlite3').write_text('datos de Gonza')
     def plan(self, zip_path):
         info = up.inspect(zip_path, '1.14'); st = up.stage(info, self.data)
+        from aprobacion116 import approve
+        approve(st, self.data, Vault(os.urandom(32)), info['version'], info['sha256'])
         return {'root': str(self.root), 'data': str(self.data), 'staging': str(st), 'backup': str(self.data / 'updates' / 'respaldo'), 'version': info['version'], 'previous': '1.14'}
 
     def test_inspect_accepts_good_and_rejects_bad(self):
