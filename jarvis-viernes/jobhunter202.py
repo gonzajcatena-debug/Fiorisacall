@@ -17,7 +17,8 @@ STATES = ('detectada', 'analizada', 'borrador', 'pendiente de aprobación', 'apr
 def plain(s):
     return ''.join(c for c in unicodedata.normalize('NFKD', s.lower()) if not unicodedata.combining(c))
 def words(s):
-    return re.findall(r'[a-z0-9][a-z0-9+#./-]*', plain(s))
+    # palabras sin puntuación final; «preventivo/correctivo» cuenta como dos palabras; se conservan «c++», «c#», «.net»
+    return [w.strip('.-') for w in re.findall(r'[a-z0-9][a-z0-9+#.-]*', plain(s).replace('/', ' ')) if w.strip('.-')]
 
 # ---------------------------------------------------------------- perfil maestro
 SECTION = re.compile(r'^\s*(PERFIL PROFESIONAL|PERFIL|RESUMEN|EXPERIENCIA PROFESIONAL|EXPERIENCIA LABORAL|EXPERIENCIA|FORMACI[OÓ]N ACAD[EÉ]MICA|FORMACI[OÓ]N|EDUCACI[OÓ]N|CURSOS Y CERTIFICACIONES|CURSOS|CERTIFICACIONES|IDIOMAS|COMPETENCIAS CLAVE|COMPETENCIAS|HABILIDADES)\b(.*)$')
@@ -96,7 +97,10 @@ def profile_text(p):
                     [' '.join([j.get('rol', ''), j.get('empresa', '')] + j.get('logros', [])) for j in p.get('experiencia', [])])
 
 # ---------------------------------------------------------------- vacantes
-STOP = set('a al algo con como de del el en entre es esta este for la las lo los o of on para por que se sin su sus the to un una y with and in our you your we will be are is as at an or nos'.split())
+STOP = set(('a al algo con como de del el en entre es esta este for la las lo los o of on para por que se sin su sus the to un una y with and in our you your we will be are is as at an or nos '
+             'buscamos busca buscando requisitos requisito deseable deseables excluyente salario convenir experiencia conocimientos conocimiento empresa puesto '
+             'nivel trabajo equipo tareas responsabilidades ofrecemos beneficios zona modalidad jornada horario lunes viernes mas años anos minimo idealmente '
+             'we are looking for required requirements preferred plus job role team company salary benefits years skills ability strong').split())
 ATS = {'myworkdayjobs': 'Workday', 'workday': 'Workday', 'greenhouse.io': 'Greenhouse', 'lever.co': 'Lever', 'smartrecruiters': 'SmartRecruiters', 'bamboohr': 'BambooHR',
        'successfactors': 'SAP SuccessFactors', 'taleo': 'Oracle Taleo', 'icims': 'iCIMS', 'gupy': 'Gupy', 'computrabajo': 'Computrabajo', 'bumeran': 'Bumeran',
        'zonajobs': 'ZonaJobs', 'linkedin.com/jobs': 'LinkedIn (postulación por LinkedIn)', 'jobvite': 'Jobvite', 'teamtailor': 'Teamtailor', 'recruitee': 'Recruitee'}
@@ -150,7 +154,7 @@ def tailor(profile, analysis):
     exp = [{**j, 'logros': sorted(j.get('logros', []), key=lambda b: -r(b))} for j in profile.get('experiencia', [])]
     cv = {'nombre': profile.get('nombre', ''), 'contacto': profile.get('contacto', {}), 'perfil': profile.get('perfil', ''), 'experiencia': exp,
           'formacion': profile.get('formacion', []), 'cursos': profile.get('cursos', []), 'idiomas': profile.get('idiomas', []), 'competencias': comps,
-          'idioma': analysis['idioma']}
+          'idioma': 'es'}  # queda en español hasta que Gonza use «Traducir CV al inglés» (no se mezclan idiomas)
     return cv
 
 def cv_diff(profile, cv):
@@ -195,10 +199,12 @@ def export_docx(cv):
     doc = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
            + ''.join(body) + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000"/></w:sectPr></w:body></w:document>')
     buf = io.BytesIO()
+    def put(z, name, data):  # fecha fija: el mismo CV produce exactamente el mismo archivo (la aprobación se ata a su huella)
+        zi = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)); zi.compress_type = zipfile.ZIP_DEFLATED; zipfile.ZipFile.writestr(z, zi, data)
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
-        z.writestr('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
-        z.writestr('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
-        z.writestr('word/document.xml', doc)
+        put(z, '[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+        put(z, '_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+        put(z, 'word/document.xml', doc)
     return buf.getvalue()
 
 def export_pdf(cv):
@@ -250,15 +256,44 @@ def form_fields(profile, answers):
         else: out.append({'key': key, 'label': label, 'value': '', 'origen': 'FALTA: completalo vos (no se inventa)'})
     return out
 
+def pdf_text(pdf):
+    """Extrae el texto del PDF que genera Job Hunter (como lo leería un ATS), en orden."""
+    out = []
+    for m in re.finditer(rb'\((.*?)(?<!\\)\) Tj', pdf):
+        out.append(m.group(1).replace(b'\\(', b'(').replace(b'\\)', b')').replace(b'\\\\', b'\\').decode('cp1252', 'replace'))
+    return '\n'.join(out)
+
+def export_check(cv, profile):
+    """Verifica el PDF exportado: texto seleccionable, en orden, sin pérdidas, y datos faltantes del perfil."""
+    raw = pdf_text(export_pdf(cv)); toks = set(words(raw)); txt = ' '.join(words(raw))
+    expected = [t for _, t in cv_lines(cv)]
+    lost = [t for t in expected if words(t) and not all(w in toks for w in words(t)[:4])]
+    missing = [label for key, label in (('email', 'email'), ('telefono', 'teléfono'), ('ubicacion', 'ubicación')) if not profile.get('contacto', {}).get(key)]
+    missing += [label for key, label in (('perfil', 'perfil profesional'), ('formacion', 'formación'), ('idiomas', 'idiomas'), ('competencias', 'competencias')) if not profile.get(key)]
+    order_ok = txt.find(' '.join(words(cv['nombre']))) < txt.find(' '.join(words(expected[2])[:2])) if len(expected) > 2 else True
+    return {'texto_seleccionable': bool(txt.strip()), 'orden_logico': order_ok, 'lineas_perdidas': lost[:5], 'faltan_datos': missing,
+            'ok': bool(txt.strip()) and order_ok and not lost}
+
+def file_hashes(cv):
+    return {'pdf': hashlib.sha256(export_pdf(cv)).hexdigest(), 'docx': hashlib.sha256(export_docx(cv)).hexdigest()}
+
 def fingerprint(app):
-    return hashlib.sha256(canon({k: app[k] for k in ('empresa', 'puesto', 'url', 'cv', 'campos', 'adjuntos')})).hexdigest()
+    """Huella de la versión exacta: empresa, puesto, URL, CV, campos, adjuntos y los ARCHIVOS que se exportan (MENSAJE 67)."""
+    return hashlib.sha256(canon({**{k: app[k] for k in ('empresa', 'puesto', 'url', 'cv', 'campos', 'adjuntos')}, 'archivos': file_hashes(app['cv'])})).hexdigest()
 
 # ---------------------------------------------------------------- almacén cifrado
 class JobHunter:
-    def __init__(self, path, vault):
+    def __init__(self, path, vault, bundled_profile=None):
         self.path = Path(path); self.vault = vault; self.lock = threading.RLock()
         self.data = {'perfil': None, 'perfil_confirmado': False, 'postulaciones': {}, 'respuestas': {}, 'aprendido': {}, 'historial': []}
         if self.path.exists(): self.data.update(json.loads(vault.open(self.path.read_text(), AAD)))
+        # 2.0.2: el perfil real de Gonza viene en el paquete privado (PERFIL-GONZA.json, nunca en GitHub). Se carga solo la primera vez,
+        # queda cifrado en la PC y espera su confirmación antes de usarse.
+        if not self.data['perfil'] and bundled_profile and Path(bundled_profile).is_file():
+            try:
+                self.data['perfil'] = json.loads(Path(bundled_profile).read_text(encoding='utf-8')); self._log('Perfil de Gonza cargado del paquete (pendiente de confirmar)'); self._save()
+            except (OSError, ValueError):
+                pass
     def _save(self): atomic(self.path, self.vault.seal(canon(self.data), AAD).encode())
     def _log(self, what, app_id=None):
         self.data['historial'] = (self.data['historial'] + [{'time': time.time(), 'evento': what, 'id': app_id}])[-500:]
@@ -290,6 +325,7 @@ class JobHunter:
                 if (url and a['url'] == url) or (plain(a['empresa']) == plain(empresa or '') and plain(a['puesto']) == plain(puesto or '')):
                     return a
             an = analyze(self.data['perfil'], texto, url, self.data['aprendido']); cv = tailor(self.data['perfil'], an)
+            if an['idioma'] == 'en': an['motivo'] += ' El aviso está en inglés: tocá «Traducir CV al inglés» (usa ChatGPT).'
             app = {'id': str(uuid.uuid4()), 'empresa': (empresa or 'sin empresa').strip()[:200], 'puesto': (puesto or 'sin puesto').strip()[:200], 'url': url,
                    'texto': texto[:20000], 'analisis': an, 'cv': cv, 'diferencias': cv_diff(self.data['perfil'], cv),
                    'campos': form_fields(self.data['perfil'], self.data['respuestas']), 'adjuntos': ['CV adaptado (PDF)'], 'estado': 'pendiente de aprobación',
@@ -349,4 +385,27 @@ class JobHunter:
         rows = sorted(self.data['postulaciones'].values(), key=lambda a: -a['creada'])
         return [{k: a[k] for k in ('id', 'empresa', 'puesto', 'url', 'estado', 'creada')} | {'score': a['analisis']['score']} for a in rows]
     def view(self, app_id):
-        a = dict(self.get(app_id)); a['huella'] = fingerprint(a); return a
+        a = dict(self.get(app_id)); a['huella'] = fingerprint(a); a['verificacion'] = export_check(a['cv'], self.data['perfil'] or {}); return a
+    def translate(self, app_id, ask):
+        """CV al inglés con J.A.R.V.I.S. (ChatGPT). Se valida que no cambien empresas, fechas, números ni cantidad de logros."""
+        with self.lock:
+            a = self.get(app_id); src = a.get('cv_es') or a['cv']
+            keep = {k: src[k] for k in ('perfil', 'competencias', 'formacion', 'cursos', 'idiomas')}
+            keep['experiencia'] = [{'rol': j['rol'], 'logros': j['logros']} for j in src['experiencia']]
+        prompt = ('Traducí al inglés profesional este JSON de un CV. Devolvé SOLO el JSON con la misma estructura y la misma cantidad de elementos. '
+                  'No agregues ni quites información; no cambies números, fechas, marcas ni nombres de empresas.\n' + json.dumps(keep, ensure_ascii=False))
+        raw = ask(prompt); m = re.search(r'\{.*\}', raw, re.S)
+        try: tr = json.loads(m.group(0)) if m else None
+        except ValueError: tr = None
+        ok = isinstance(tr, dict) and len(tr.get('experiencia', [])) == len(keep['experiencia']) and all(
+            isinstance(t.get('logros'), list) and len(t['logros']) == len(k['logros']) for t, k in zip(tr.get('experiencia', []), keep['experiencia']))
+        nums = lambda o: sorted(re.findall(r'\d+', json.dumps(o, ensure_ascii=False)))
+        if not ok or nums(tr) != nums(keep): raise ValueError('La traducción no respetó la estructura o cambió números: no se aplicó. Probá de nuevo.')
+        with self.lock:
+            a['cv_es'] = src
+            cv = json.loads(json.dumps(src)); cv['idioma'] = 'en'
+            for k in ('perfil', 'competencias', 'formacion', 'cursos', 'idiomas'): cv[k] = tr.get(k, cv[k])
+            for j, t in zip(cv['experiencia'], tr['experiencia']): j['rol'] = t.get('rol', j['rol']); j['logros'] = t['logros']
+            a['cv'] = cv; a['diferencias'] = ['CV traducido al inglés por J.A.R.V.I.S. (se verificó que no cambiaran números ni la cantidad de logros).']
+            if a['aprobacion']: a['aprobacion'] = None; a['estado'] = 'pendiente de aprobación'
+            self._log('CV traducido al inglés', app_id); self._save(); return a

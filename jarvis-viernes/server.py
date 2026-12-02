@@ -138,7 +138,7 @@ class Bridge:
             from respuestas115 import SavedAnswers  # rc5: respuestas de ChatGPT guardadas solas, aparte de lo enseñado
             self.saved=SavedAnswers(Path(store.path).parent/'respuestas115.enc',store.vault)
             from jobhunter202 import JobHunter  # 2.0.2: Job Hunter dentro de Jarvis (modo práctica, cifrado)
-            self.jobs=JobHunter(Path(store.path).parent/'jobhunter202.enc',store.vault)
+            self.jobs=JobHunter(Path(store.path).parent/'jobhunter202.enc',store.vault,ROOT/'PERFIL-GONZA.json')
         self.last_saved=None
         # Recovery is safe only for the single local server. Do not touch active cloud workers.
         if isinstance(self.store,LocalStore): self.store.recover_interrupted()
@@ -486,6 +486,9 @@ def make_handler(bridge,password=''):
                         elif a=='review_jarvis':
                             if not (bridge.chatgpt_connected() and getattr(bridge.providers,'single_agent',False) and bridge.providers.ready()): raise ValueError('ChatGPT no está conectado: la revisión de J.A.R.V.I.S. queda pendiente.')
                             out=j.review(i,'jarvis',lambda prompt: bridge.providers.ask(J,'direct',{'question':prompt,'history':[]})[0])
+                        elif a=='translate_en':
+                            if not (bridge.chatgpt_connected() and getattr(bridge.providers,'single_agent',False) and bridge.providers.ready()): raise ValueError('Para traducir al inglés hace falta ChatGPT conectado: queda pendiente.')
+                            out=j.translate(i,lambda prompt: bridge.providers.ask(J,'direct',{'question':prompt,'history':[]})[0])
                         else: raise ValueError('Acción inválida.')
                     except ProviderError as e: raise Invalid(str(e)) from None
                     except ValueError as e: raise Invalid(str(e)) from None

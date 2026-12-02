@@ -55,6 +55,7 @@ function render() {
   box.append(el('h3', `${a.empresa} · ${a.puesto}`)); if (a.url) { const l = el('a', a.url); l.href = a.url; l.target = '_blank'; l.rel = 'noopener noreferrer'; box.append(l); }
   box.append(el('p', `Compatibilidad ${an.score}% · ${an.motivo} · Idioma del aviso: ${an.idioma === 'en' ? 'inglés' : 'español'} · ATS visible: ${an.ats} · Salario: ${an.salario}`));
   box.append(el('p', '✔ Coincide: ' + (an.coincidencias.join(', ') || '—'))); box.append(el('p', '✖ Brechas (no se inventan): ' + (an.brechas.join(', ') || '—'), 'warn'));
+  const v = a.verificacion; box.append(el('p', v.ok ? `✔ PDF verificado: texto seleccionable y en orden${v.faltan_datos.length ? ' · Faltan en tu perfil: ' + v.faltan_datos.join(', ') : ''}` : '⚠ Revisá el PDF: ' + (v.lineas_perdidas.join(' | ') || 'orden o texto') , v.ok ? 'hint' : 'warn'));
   box.append(el('h4', 'Cambios respecto de tu CV maestro')); const ul = el('ul'); a.diferencias.forEach(d => ul.append(el('li', d, d.startsWith('ALERTA') ? 'warn' : ''))); box.append(ul);
   box.append(el('h4', 'Perfil del CV adaptado (podés editarlo)')); const pv = el('textarea'); pv.id = 'app-perfil'; pv.value = a.cv.perfil; box.append(pv);
   box.append(el('h4', 'Campos del formulario')); const form = el('div', undefined, 'fields');
@@ -65,6 +66,7 @@ function render() {
   const bar = el('p', undefined, 'actions');
   const btn = (t, fn, cls) => { const b = el('button', t, cls); b.type = 'button'; b.onclick = fn; bar.append(b); return b; };
   btn('⬇ CV en PDF', () => { location.href = '/api/jobs/' + a.id + '/cv.pdf'; }); btn('⬇ CV en Word', () => { location.href = '/api/jobs/' + a.id + '/cv.docx'; });
+  if (an.idioma === 'en' || a.cv.idioma === 'en') btn('Traducir CV al inglés', async () => { say('app-notice', 'Traduciendo con ChatGPT…', ''); try { await post({ action: 'translate_en', id: a.id }); await open(a.id); say('app-notice', 'CV en inglés listo. Revisalo antes de aprobar.', 'ok'); } catch (e) { say('app-notice', e.message, 'err'); } });
   btn('Pedir revisión a J.A.R.V.I.S.', async () => { say('app-notice', 'Consultando a ChatGPT…', ''); try { await post({ action: 'review_jarvis', id: a.id }); await open(a.id); say('app-notice', 'Revisión recibida.', 'ok'); } catch (e) { say('app-notice', e.message, 'err'); } });
   btn('Guardar cambios', async () => {
     const campos = {}; form.querySelectorAll('input').forEach(i => { campos[i.dataset.key] = i.value; });
