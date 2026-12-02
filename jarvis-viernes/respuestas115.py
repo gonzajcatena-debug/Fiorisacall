@@ -1,0 +1,88 @@
+"""rc5 (VIERNES): «Memoria de Jarvis · guardado de ChatGPT».
+
+Cuando ChatGPT responde algo que Core no sabía, la pregunta y la respuesta se guardan solas (pedido de Gonza),
+en un almacén SEPARADO de lo que enseñó Gonza (nunca lo mueve ni lo pisa). Reglas (MENSAJE 58):
+  - Solo se reutiliza ante la MISMA pregunta: igual al normalizar, o casi igual con exactamente las mismas palabras con
+    contenido. «capital de Francia» ≠ «capital de Italia» aunque se parezcan un 74 %.
+  - Información que cambia (hoy, dólar, clima, precio…) se guarda con vencimiento corto o no se guarda.
+  - No se guardan datos sensibles, errores, respuestas vacías ni órdenes de memoria.
+  - Todo cifrado, con límite de tamaño (se descartan las menos usadas) y se puede borrar.
+"""
+import json, re, threading, time
+from pathlib import Path
+from secure109 import atomic, canon
+from core114 import norm, FILLER
+
+AAD = b'jv-respuestas-115'
+MAX_ITEMS = 2000
+DAY = 86400
+VOLATILE_SHORT = re.compile(r'\b(hoy|ahora|ahorita|manana|ayer|esta (?:noche|tarde|semana)|dolar|cotizacion|precio|precios|cuanto (?:sale|cuesta|esta)|clima|temperatura|pronostico|llueve|lluvia|noticias?|resultado|partido|juega|hora|horario|abierto|transito)\b')
+VOLATILE_LONG = re.compile(r'\b(ultim[oa]s?|actual(?:es|mente)?|nuev[oa]s?|reciente|este ano|version|presidente|campeon|record)\b')
+SENSITIVE = re.compile(r'(contrase(?:n|ñ)a|password|clave|pin|token|cbu|cvu|dni|cuil|cuit|tarjeta|cvv|codigo de seguridad|\b\d{12,19}\b|\b\d{7,8}\b|[\w.+-]+@[\w-]+\.\w+)', re.I)
+MEMORY_COMMAND = re.compile(r'^(?:(?:jarvis|viernes)\s+)?(?:recorda|acordate|anota|guarda|memoriza|olvida|olvidate|borra|cuando te diga)\b')
+STOP = FILLER | {'es', 'son', 'el', 'la', 'los', 'las', 'del', 'al', 'en', 'para', 'con', 'como', 'cual', 'cuales', 'que', 'quien',
+                 'donde', 'cuando', 'cuanto', 'cuanta', 'me', 'mi', 'decime', 'sabes', 'podes', 'por', 'favor', 'una', 'un', 'lo', 'le', 'se', 'hay'}
+
+def content(q):
+    return frozenset(w for w in norm(q).split() if w not in STOP)
+
+def ttl_for(q):
+    n = norm(q)
+    if VOLATILE_SHORT.search(n): return DAY          # precios, clima, «hoy»: 24 h
+    if VOLATILE_LONG.search(n): return 7 * DAY       # «último», «actual»: 7 días
+    return None                                       # no vence
+
+def savable(q, answer):
+    n = norm(q)
+    if not n or not answer or not answer.strip(): return False, 'respuesta vacía'
+    if MEMORY_COMMAND.match(n): return False, 'orden de memoria (la maneja Core)'
+    if SENSITIVE.search(q) or SENSITIVE.search(answer): return False, 'puede contener datos sensibles'
+    if len(answer) > 6000: return False, 'respuesta demasiado larga'
+    if len(content(q)) == 0: return False, 'pregunta sin contenido'
+    return True, ''
+
+class SavedAnswers:
+    def __init__(self, path, vault):
+        self.path = Path(path); self.vault = vault; self.lock = threading.RLock(); self.items = {}
+        if self.path.exists(): self.items = json.loads(vault.open(self.path.read_text(), AAD))
+    def _save(self): atomic(self.path, self.vault.seal(canon(self.items), AAD).encode())
+
+    def save(self, q, answer, source='chatgpt'):
+        ok, why = savable(q, answer)
+        if not ok: return {'saved': False, 'reason': why}
+        key = norm(q); now = time.time(); ttl = ttl_for(q)
+        with self.lock:
+            self.items[key] = {'q': q.strip()[:500], 'a': answer.strip(), 'source': source, 'time': now, 'expires': now + ttl if ttl else None,
+                               'uses': self.items.get(key, {}).get('uses', 0)}
+            if len(self.items) > MAX_ITEMS:  # descartar las menos usadas y más viejas
+                for k, _ in sorted(self.items.items(), key=lambda kv: (kv[1]['uses'], kv[1]['time']))[:len(self.items) - MAX_ITEMS]: del self.items[k]
+            self._save()
+        return {'saved': True, 'key': key, 'expires': self.items[key]['expires']}
+
+    def find(self, q):
+        """La misma pregunta: igual al normalizar, o con exactamente las mismas palabras con contenido (cambia solo el relleno/orden)."""
+        key = norm(q); now = time.time()
+        with self.lock:
+            hit = self.items.get(key)
+            if not hit:
+                c = content(q)
+                if c:
+                    for k, v in self.items.items():
+                        if content(v['q']) == c: hit, key = v, k; break
+            if not hit: return None
+            if hit.get('expires') and hit['expires'] < now: return None  # vencida: se vuelve a consultar (y se reemplaza)
+            hit['uses'] = hit.get('uses', 0) + 1
+            return {'key': key, **hit}
+
+    def forget(self, key):
+        with self.lock:
+            if key not in self.items: return False
+            del self.items[key]; self._save(); return True
+    def clear(self):
+        with self.lock: self.items = {}; self._save()
+    def stats(self):
+        with self.lock: return {'saved_answers': len(self.items)}
+    def catalog(self, limit=50):
+        with self.lock:
+            rows = sorted(self.items.items(), key=lambda kv: -kv[1]['time'])[:limit]
+            return [{'key': k, 'q': v['q'], 'a': v['a'][:200], 'time': v['time'], 'expires': v.get('expires'), 'uses': v.get('uses', 0)} for k, v in rows]

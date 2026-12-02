@@ -1,0 +1,16 @@
+2.0.0-rc5 — VIERNES sobre rc4 (J.A.R.V.I.S.) — 2026-12-02. Implementa MENSAJES 57, 58 y 60 (pedidos 1–3).
+- respuestas115.py: almacén cifrado de respuestas de ChatGPT, separado de lo enseñado. Reutiliza solo la MISMA pregunta (normalizada o con
+  exactamente las mismas palabras con contenido). Vencimiento 24 h (hoy, dólar, clima, precio, hora…) y 7 días (último, actual…).
+  No guarda: sensibles (contraseña, DNI, CBU, tarjeta, mails, números largos), órdenes de memoria, vacías, > 6000 caracteres. Máx. 2000, se descartan las menos usadas.
+- server.py: Memoria de Jarvis primero (intenciones → herramientas → datos → respuestas guardadas) y después ChatGPT si está conectado;
+  guardado automático; «no guardes esto»; mensajes de varios renglones (cada renglón por separado, lo que sobra va junto a ChatGPT);
+  origen visible («Memoria de Jarvis · enseñado por vos / lote de J.A.R.V.I.S. / lote de VIERNES / dato que guardaste / herramienta / guardado de ChatGPT»);
+  /api/provider (conectar/desconectar, se recuerda), /api/memory, /api/memory/saved; local_ms aparte; RAM en Windows (tipos ctypes, K32GetProcessMemoryInfo).
+- core114.py / lotes114.py / learn114.js: lo enseñado por Gonza tiene prioridad; la vista previa marca «lo enseñaste vos en: X (se omite)» y no se puede tildar.
+- plan109.py: corte total a los 45 s (JV_PLAN_DEADLINE); el prompt prohíbe fingir memoria y explica «recordá que…».
+- lanzador114.py: cierra la versión anterior abierta (POST /api/shutdown + espera del candado); ruta real del log con Python de Microsoft Store.
+- actualizador114.py: canal confiable = carpeta ACTUALIZACIONES del buzón sincronizada por Drive para escritorio (G:\Mi unidad\J.A.R.V.I.S-VIERNES\ACTUALIZACIONES,
+  JV_DRIVE_DIR). Desde ahí no hace falta pegar el SHA-256; opción «Instalar automáticamente» cuando hay 2 min sin actividad; chequeo cada 10 min.
+- INSTALAR-ACCESO-DIRECTO.vbs: en Windows-1252 (acentos bien) y avisa si se ejecuta desde adentro del ZIP.
+- Interfaz: botón de ChatGPT en el estado de arriba, Enter envía, corrector es-AR, «✔ Guardado / no guardar esto / preguntar de nuevo», contador de segundos.
+- Pruebas: 99/99 (11 nuevas en tests/test_rc5.py). Probado en Chromium. NO probado en Windows: cierre de la instancia anterior, RAM, .vbs, Drive para escritorio.

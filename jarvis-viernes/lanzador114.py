@@ -53,6 +53,35 @@ def active(data, vault, version=None):
     except Exception:
         return None
 
+def stop_other(data, vault, wait=40):
+    """rc5: si quedó abierta otra versión (oculta, sin ventana), le pide que se apague y espera a que suelte el candado."""
+    state = active(data, vault)
+    if not state: return False
+    url, pw = state
+    try:
+        req = urllib.request.Request(url + 'api/shutdown', data=b'{"confirm":"APAGAR"}', method='POST',
+                                     headers={'Authorization': _auth(pw), 'Content-Type': 'application/json', 'Origin': url.rstrip('/')})
+        urllib.request.urlopen(req, timeout=5).close()
+    except Exception:
+        pass
+    deadline = time.monotonic() + wait
+    while time.monotonic() < deadline:
+        lock = try_lock(data / 'servidor.lock')
+        if lock: lock.close(); return True
+        time.sleep(.5)
+    return False
+
+def real_log_path(data):
+    """rc5: con el Python de Microsoft Store, AppData\\Local se redirige a Packages\\PythonSoftwareFoundation…\\LocalCache\\Local."""
+    log = data / 'desktop113.log'
+    if 'WindowsApps' in sys.executable or 'PythonSoftwareFoundation' in sys.executable:
+        base = Path(os.getenv('LOCALAPPDATA', str(Path.home()))) / 'Packages'
+        for p in sorted(base.glob('PythonSoftwareFoundation.Python*')) if base.is_dir() else []:
+            cand = p / 'LocalCache' / 'Local' / 'JarvisViernes' / DATA_VERSION / 'desktop113.log'
+            if cand.exists(): return cand
+        return Path(str(base / 'PythonSoftwareFoundation.Python…' / 'LocalCache' / 'Local' / 'JarvisViernes' / DATA_VERSION / 'desktop113.log'))
+    return log
+
 def start_server(data, python=None):
     with (data / 'desktop113.log').open('a', encoding='utf-8') as log:
         return subprocess.Popen([python or sys.executable, str(ROOT / 'iniciar.py'), '--desktop', '--no-browser'], cwd=str(ROOT), stdout=log, stderr=log,
@@ -99,10 +128,12 @@ def launch():
         data = data_dir(); vault = Vault.windows(data / 'key.dpapi')
         state = active(data, vault, VERSION)
         if not state:
+            stop_other(data, vault)  # rc5: cierra sola la versión anterior que haya quedado abierta
             (data / 'desktop113.json').unlink(missing_ok=True)
             child = start_server(data)
             state = wait_active(data, vault, child, VERSION)
-            if not state: raise RuntimeError('No se inició el servidor ' + VERSION + '. Cerrá las versiones anteriores y revisá desktop113.log en ' + str(data) + '. No se cerrarán procesos automáticamente.')
+            if not state:
+                raise RuntimeError('No se inició el servidor ' + VERSION + '. Probá reiniciar la computadora y abrir el icono de nuevo.\n\nRegistro: ' + str(real_log_path(data)))
         url, pw = state
         remember = remembered(data, vault)
         if not remember:

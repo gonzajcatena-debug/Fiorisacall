@@ -35,13 +35,18 @@ def preview(core, text):
     with core.lock:
         intents = core.data['intents']
         owner = {norm(e['text']): k for k, x in intents.items() for e in x['examples']}
+        by_user = {norm(e['text']) for x in intents.values() for e in x['examples'] if e.get('source', 'usuario') == 'usuario'}
         out = []
         for b in batches:
             key = norm(b['label']); current = intents.get(key)
             rows = []
             for e in b['examples']:
                 o = owner.get(norm(e))
-                rows.append({'text': e, 'status': 'nuevo' if o is None else 'ya aprendido' if o == key else 'en otra intención: ' + intents[o].get('label', o)})
+                if o is not None and o != key and norm(e) in by_user and b['source'] != 'usuario':
+                    status = 'lo enseñaste vos en: ' + intents[o].get('label', o) + ' (se omite)'  # rc5: lo de Gonza no se pisa
+                else:
+                    status = 'nuevo' if o is None else 'ya aprendido' if o == key else 'en otra intención: ' + intents[o].get('label', o)
+                rows.append({'text': e, 'status': status})
             out.append({**b, 'exists': current is not None, 'current_answer': current['answer'] if current else None,
                         'answer_changes': bool(current) and current['answer'].strip() != b['answer'], 'rows': rows})
     return out

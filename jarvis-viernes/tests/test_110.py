@@ -15,7 +15,7 @@ def sse(*events):return FakeResp(b''.join(b'data: '+json.dumps(e).encode()+b'\n\
 
 class Revision110(unittest.TestCase):
     def test_version_and_data_folder(self):
-        self.assertEqual(VERSION,'2.0.0-rc4');self.assertEqual(DATA_VERSION,'1.09')
+        self.assertEqual(VERSION,'2.0.0-rc5');self.assertEqual(DATA_VERSION,'1.09')
 
     def test_old_tab_does_not_lock_out(self):
         b=Bridge(LocalStore(Path(tempfile.mkdtemp())/'db'),Providers(True));pw='nuevo-'+'x'*24

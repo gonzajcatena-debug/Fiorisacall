@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='2.0.0-rc4'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='2.0.0-rc5'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MAX_BODY=20000; MAX_CORE_BODY=400000; MAX_TEXT=4000  # 1.14: los lotes importados pueden pesar más que una orden
 ROUTES={'jarvis','viernes','ambos','auto'}
@@ -129,12 +129,15 @@ def validate(data):
 
 class Bridge:
     def __init__(self,store,providers):
-        self.store=store; self.providers=providers; self.lock=threading.Lock(); self.presence_lock=threading.Lock(); self.presences={}; self.partial_lock=threading.Lock(); self.partial=None; self.review_queue=None; self.core=None; self.shutdown_callback=None
+        self.store=store; self.providers=providers; self.lock=threading.Lock(); self.presence_lock=threading.Lock(); self.presences={}; self.partial_lock=threading.Lock(); self.partial=None; self.review_queue=None; self.core=None; self.saved=None; self.shutdown_callback=None
         if isinstance(store,LocalStore) and store.vault is not None:
             from cola111 import ReviewQueue
             from core114 import Core  # 1.14 VIERNES: mismo archivo cifrado que 1.13 (lo aprendido se conserva)
             self.core=Core(Path(store.path).parent/'core113.enc',store.vault)
             self.review_queue=ReviewQueue(Path(store.path).parent/'reviews.sqlite3',store.vault)
+            from respuestas115 import SavedAnswers  # rc5: respuestas de ChatGPT guardadas solas, aparte de lo enseñado
+            self.saved=SavedAnswers(Path(store.path).parent/'respuestas115.enc',store.vault)
+        self.last_saved=None
         # Recovery is safe only for the single local server. Do not touch active cloud workers.
         if isinstance(self.store,LocalStore): self.store.recover_interrupted()
     def presence(self,data):
@@ -159,6 +162,43 @@ class Bridge:
         with self.lock:
             rec={'id':ident,'created':now(),'question':q,'target':'jarvis' if agent==J else 'viernes','collaborate':False,'output':output,'demo':False,'source':'drive_import','status':'done','events':[{'from':agent,'to':'USUARIO','kind':'answer','text':answer,'time':now(),'usage':{}}],'answer':answer,'error':None}
             return self.store.create(rec)
+    # ---------- rc5: Memoria de Jarvis primero, ChatGPT conectable ----------
+    def _pref_path(self):
+        return Path(self.store.path).parent/'chatgpt-conectado.json' if isinstance(self.store,LocalStore) else None
+    def chatgpt_connected(self):
+        p=self._pref_path()
+        try: return json.loads(p.read_text()).get('connected',True) if p and p.exists() else True
+        except (OSError,ValueError): return True
+    def set_chatgpt(self,connected):
+        p=self._pref_path()
+        if p is None: raise Invalid('No disponible en este modo.')
+        from secure109 import atomic
+        atomic(p,json.dumps({'connected':bool(connected)}).encode()); return {'connected':bool(connected)}
+    TEACHERS={'usuario':'enseñado por vos','jarvis':'lote de J.A.R.V.I.S.','viernes':'lote de VIERNES'}
+    def _origin(self,h):
+        k=h['kind']
+        if k=='aprendido': return 'Memoria de Jarvis · '+self.TEACHERS.get(h.get('teacher','usuario'),'enseñado por vos')
+        if k=='herramienta local': return 'Memoria de Jarvis · herramienta ('+h.get('tool','local')+')'
+        if k=='memoria': return 'Memoria de Jarvis · dato que guardaste'
+        return 'Memoria de Jarvis · '+k
+    FORGET_SAVED=re.compile(r'^(?:(?:jarvis|viernes)\s+)?(?:no guardes esto|no guardes eso|olvida esa respuesta|borra esa respuesta|no la guardes)$')
+    def local_answer(self,q):
+        """Devuelve (partes respondidas localmente, texto que queda para ChatGPT o '' si no queda nada)."""
+        from core114 import norm
+        if self.saved and self.FORGET_SAVED.match(norm(q)):
+            ok=bool(self.last_saved) and self.saved.forget(self.last_saved); self.last_saved=None
+            return [{'answer':'Listo, borré esa respuesta de la Memoria de Jarvis.' if ok else 'No hay una respuesta guardada reciente para borrar.','origin':'Memoria de Jarvis · borrado'}],''
+        lines=[l.strip() for l in q.splitlines() if l.strip()] if '\n' in q else [q]
+        parts=[];rest=[]
+        for line in lines:
+            h=self.core.handle(line) if self.core else None
+            if h: parts.append({'answer':h['answer'],'origin':self._origin(h),'action':h.get('action')});continue
+            hit=self.saved.find(line) if self.saved else None
+            if hit:
+                when=time.strftime('%d/%m',time.localtime(hit['time']))
+                parts.append({'answer':hit['a'],'origin':'Memoria de Jarvis · guardado de ChatGPT el '+when,'saved_key':hit['key']});continue
+            rest.append(line)
+        return parts,'\n'.join(rest)
     def start(self,data):
         q,target,collab,ident=validate(data)
         if getattr(self.providers,"single_agent",False) and (target!="jarvis" or collab): raise Invalid("VIERNES desconectada. Seleccioná JARVIS sin colaboración.")
@@ -179,13 +219,23 @@ class Bridge:
             rec={'id':ident,'created':now(),'question':q,'target':target,'collaborate':collab,'output':output,'demo':self.providers.demo,'local_only':local_only,'status':'running','events':[],'answer':None,'error':None}
             if not self.store.create(rec): return self.store.get(ident)
             started_local=time.monotonic()
-            handled=self.core.handle(q) if self.core and target=='jarvis' and not collab else None
-            if not handled and self.core and target=='jarvis' and not collab: self.core.note_unknown(q)  # 1.14: lo que Core no supo queda para enseñarle
-            if handled or local_only or not self.providers.ready():
-                answer,kind=(handled['answer'],handled['kind']) if handled else ('Todavía no sé resolver esto localmente. Podés enseñarme con «cuando te diga … respondé …», con Enseñar, o autorizar una consulta externa.', 'abstención')
-                rec.update(answer=answer,status='done',source='core_local',origin='J.V. Core · '+kind,demo=False,timing={'provider_ms':round((time.monotonic()-started_local)*1000),'first_text_ms':0})
-                if handled and handled.get('action'): rec['core_action']=handled['action']
-                rec['events']=[{'from':'J.V. Core','to':'USUARIO','kind':'answer','text':answer,'time':now(),'usage':{}}];self.store.put(rec);return rec
+            local_route=target=='jarvis' and not collab
+            parts,rest=self.local_answer(q) if local_route and (self.core or self.saved) else ([],q)
+            if rest and self.core and local_route: self.core.note_unknown(rest)  # 1.14: lo que Core no supo queda para enseñarle
+            external=bool(rest) and not local_only and self.providers.ready() and self.chatgpt_connected()
+            local_ms=round((time.monotonic()-started_local)*1000)
+            if not external:
+                if rest:
+                    why='ChatGPT está desconectado (botón arriba a la derecha).' if not self.chatgpt_connected() else 'Estás en «Solo Memoria de Jarvis».' if local_only else 'ChatGPT no está autorizado.'
+                    parts.append({'answer':'Todavía no sé esto. '+why+' Podés enseñármelo con «cuando te diga … respondé …» o con Enseñar.','origin':'Memoria de Jarvis · abstención'})
+                answer='\n\n'.join(x['answer'] for x in parts)
+                origin=parts[0]['origin'] if len(parts)==1 else 'Memoria de Jarvis · '+str(len(parts))+' respuestas'
+                rec.update(answer=answer,status='done',source='core_local',origin=origin,demo=False,timing={'provider_ms':local_ms,'first_text_ms':0,'local_ms':local_ms})
+                act=next((x['action'] for x in parts if x.get('action')),None)
+                if act: rec['core_action']=act
+                if parts and parts[-1].get('saved_key'): rec['saved_key']=parts[-1]['saved_key']
+                rec['events']=[{'from':'Memoria de Jarvis','to':'USUARIO','kind':'answer','text':answer,'time':now(),'usage':{}}];self.store.put(rec);return rec
+            prefix='\n\n'.join(x['answer'] for x in parts); q_ext=rest
             rec['origin']='Simulación' if self.providers.demo else ('ChatGPT' if getattr(self.providers,'single_agent',False) else 'Proveedor externo')
             # Context limited to complete prior turns, to bound cost and prevent duplicated requests.
             # 1.08 VIERNES: los textos importados del buzón Drive no se reenvían a las APIs (no autenticados; evita inyección de instrucciones).
@@ -208,7 +258,7 @@ class Bridge:
                 with self.partial_lock: first_ms=self.partial.get('first_ms') if self.partial else None
                 rec['timing']={'provider_ms':round((time.monotonic()-started)*1000),'first_text_ms':first_ms}
                 return ans,usage
-            ctx={'question':q,'history':hist}
+            ctx={'question':q_ext if local_route else q,'history':hist}
             try:
                 event('USUARIO',first,'user',q)
                 if collab:
@@ -217,7 +267,12 @@ class Bridge:
                     final,u=ask(first,'final',{**ctx,'proposal':draft,'review':review}); event(first,'USUARIO','answer',final,u)
                 else:
                     final,u=ask(first,'direct',ctx); event(first,'USUARIO','answer',final,u)
-                rec['answer']=final; rec['status']='done'
+                rec['answer']=(prefix+'\n\n'+final) if local_route and prefix else final; rec['status']='done'
+                if local_route and getattr(self.providers,'single_agent',False) and self.saved and not self.providers.demo:
+                    res=self.saved.save(q_ext,final)  # rc5: guardado automático (pedido de Gonza), con reglas de seguridad
+                    rec['memory_save']=res
+                    if res.get('saved'): self.last_saved=res['key']
+                rec.setdefault('timing',{})['local_ms']=local_ms
             except ProviderError as e:
                 rec['status']='error'; rec['error']=str(e); event('SISTEMA','USUARIO','error',str(e))
             except Exception:
@@ -236,8 +291,13 @@ def process_usage():
             import ctypes
             from ctypes import wintypes
             class PMC(ctypes.Structure):_fields_=[('cb',wintypes.DWORD),('PageFaultCount',wintypes.DWORD)]+[(n,ctypes.c_size_t) for n in ('PeakWorkingSetSize','WorkingSetSize','QuotaPeakPagedPoolUsage','QuotaPagedPoolUsage','QuotaPeakNonPagedPoolUsage','QuotaNonPagedPoolUsage','PagefileUsage','PeakPagefileUsage')]
-            c=PMC();c.cb=ctypes.sizeof(c);h=ctypes.windll.kernel32.GetCurrentProcess()
-            if ctypes.windll.psapi.GetProcessMemoryInfo(h,ctypes.byref(c),c.cb):out['ram_mb']=round(c.WorkingSetSize/1048576,1)
+            # rc5: en 64 bits hay que declarar los tipos (antes devolvía «— MB» en la Lenovo).
+            k32=ctypes.WinDLL('kernel32',use_last_error=True)
+            k32.GetCurrentProcess.restype=wintypes.HANDLE
+            fn=getattr(k32,'K32GetProcessMemoryInfo',None) or ctypes.WinDLL('psapi').GetProcessMemoryInfo
+            fn.argtypes=[wintypes.HANDLE,ctypes.POINTER(PMC),wintypes.DWORD];fn.restype=wintypes.BOOL
+            c=PMC();c.cb=ctypes.sizeof(c)
+            if fn(k32.GetCurrentProcess(),ctypes.byref(c),c.cb):out['ram_mb']=round(c.WorkingSetSize/1048576,1)
         else:
             with open('/proc/self/statm') as f:out['ram_mb']=round(int(f.read().split()[1])*os.sysconf('SC_PAGE_SIZE')/1048576,1)
     except Exception:pass
@@ -326,12 +386,13 @@ def make_handler(bridge,password=''):
             if self.path in ('/','/index.html','/app.js','/learn114.js','/style.css'):
                 name='index.html' if self.path=='/' else self.path[1:]; typ={'index.html':'text/html','app.js':'application/javascript','learn114.js':'application/javascript','style.css':'text/css'}[name]
                 return self.reply(200,(ROOT/name).read_bytes(),typ+'; charset=utf-8')
-            if self.path=='/api/status': return self.reply(200,{'version':VERSION,'plan':getattr(bridge.providers,'single_agent',False),'demo':bridge.providers.demo,'ready':bridge.providers.ready() or bridge.core is not None,'provider_ready':bridge.providers.ready(),'model':getattr(bridge.providers,'model',None),'core':bridge.core is not None,'storage':'firestore' if isinstance(bridge.store,CloudStore) else 'sqlite'})
+            if self.path=='/api/status': return self.reply(200,{'version':VERSION,'plan':getattr(bridge.providers,'single_agent',False),'demo':bridge.providers.demo,'ready':bridge.providers.ready() or bridge.core is not None,'chatgpt_connected':bridge.chatgpt_connected(),'provider_ready':bridge.providers.ready(),'model':getattr(bridge.providers,'model',None),'core':bridge.core is not None,'storage':'firestore' if isinstance(bridge.store,CloudStore) else 'sqlite'})
             if self.path=='/api/core': return self.reply(200,{'enabled':bridge.core is not None,**(bridge.core.stats() if bridge.core else {})})
             if self.path=='/api/diagnostic':
                 times=sorted(x['timing']['provider_ms'] for x in bridge.store.recent(30) if x.get('timing') and x.get('source')!='core_local' and x['status']=='done')
                 return self.reply(200,{'model':getattr(bridge.providers,'model',None),'samples':len(times),'p50_ms':times[(len(times)-1)//2] if times else None,'p95_ms':times[max(0,__import__('math').ceil(len(times)*.95)-1)] if times else None,'local':sum(x.get('source')=='core_local' for x in bridge.store.recent(30)),'process':process_usage(),'version':VERSION})
             if self.path=='/api/live': return self.reply(200,bridge.live())
+            if self.path=='/api/memory/saved': return self.reply(200,{'items':bridge.saved.catalog() if bridge.saved else [],**(bridge.saved.stats() if bridge.saved else {'saved_answers':0})})
             if self.path=='/api/core/catalog': return self.reply(200,bridge.core.catalog() if bridge.core else {'intents':[],'facts':[],'unknown':[]})
             if self.path=='/api/core/lotes':
                 from lotes114 import bundled
@@ -363,7 +424,7 @@ def make_handler(bridge,password=''):
             self.reply(404,{'error':'No encontrado.'})
         def do_POST(self):
             if not self.authorized(): return
-            if self.path not in ('/api/chat','/api/presence','/api/clear','/api/reviews','/api/core','/api/shutdown','/api/launch-ticket','/api/device/forget','/api/update/apply','/api/update/revert'): return self.reply(404,{'error':'No encontrado.'})
+            if self.path not in ('/api/chat','/api/presence','/api/clear','/api/reviews','/api/core','/api/shutdown','/api/launch-ticket','/api/device/forget','/api/update/apply','/api/update/revert','/api/provider','/api/memory'): return self.reply(404,{'error':'No encontrado.'})
             origin=self.headers.get('Origin');host=self.headers.get('Host');
             if self.headers.get_content_type()!='application/json' or self.headers.get('Sec-Fetch-Site')=='cross-site' or (origin and origin not in ('http://'+host,'https://'+host)): return self.reply(415,{'error':'Origen o formato no permitido.'})
             try:
@@ -394,6 +455,14 @@ def make_handler(bridge,password=''):
                         else:raise ValueError('Acción inválida.')
                     except ValueError as e:raise Invalid(str(e)) from None
                     return self.reply(200,out)
+                if self.path=='/api/provider':
+                    if type(data.get('connected')) is not bool: raise Invalid('Indicá conectado o desconectado.')
+                    return self.reply(200,bridge.set_chatgpt(data['connected']))
+                if self.path=='/api/memory':
+                    if not bridge.saved: raise Invalid('Memoria no disponible.')
+                    if data.get('action')=='forget_saved' and isinstance(data.get('key'),str): return self.reply(200,{'ok':bridge.saved.forget(data['key'])})
+                    if data.get('action')=='clear_saved' and data.get('confirm')=='BORRAR': bridge.saved.clear(); return self.reply(200,{'ok':True})
+                    raise Invalid('Acción inválida.')
                 if self.path=='/api/launch-ticket':
                     pase=secrets.token_urlsafe(24)
                     with auth_lock:

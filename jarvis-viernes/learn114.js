@@ -118,7 +118,7 @@ async function previewText(text, name) {
       card.append(el('p', 'Respuesta: ' + b.answer));
       if (b.answer_changes) card.append(el('p', '⚠ Reemplaza la respuesta actual: ' + b.current_answer, 'warn'));
       const list = el('div', undefined, 'examples');
-      b.rows.forEach((row, j) => { const l = el('label', undefined, 'check'); const c = el('input'); c.type = 'checkbox'; c.checked = row.status !== 'ya aprendido'; c.dataset.batch = i; c.dataset.ex = j; c.className = 'ex'; l.append(c, el('span', ' ' + row.text + (row.status === 'nuevo' ? '' : ' (' + row.status + ')'))); list.append(l); });
+      b.rows.forEach((row, j) => { const l = el('label', undefined, 'check'); const c = el('input'); c.type = 'checkbox'; c.checked = row.status === 'nuevo' || row.status.startsWith('en otra intención'); if (row.status.startsWith('lo enseñaste vos')) c.disabled = true; c.dataset.batch = i; c.dataset.ex = j; c.className = 'ex'; l.append(c, el('span', ' ' + row.text + (row.status === 'nuevo' ? '' : ' (' + row.status + ')'))); list.append(l); });
       all.onchange = () => list.querySelectorAll('input').forEach(x => { x.checked = all.checked; });
       card.append(list); box.append(card);
     });
@@ -164,8 +164,8 @@ async function checkUpdate(silent) {
     if (pending) {
       $('update-banner-text').textContent = `Hay una nueva versión (${pending.version})`; $('update-banner').hidden = false;
       $('update-status').textContent = `Instalada: ${x.version} · Disponible: ${pending.version} (${pending.name})`;
-      $('update-info').textContent = `${pending.files} archivos · ${(pending.size / 1048576).toFixed(1)} MB · ${pending.signed ? 'firma verificada ✔' : 'sin clave de publicación configurada: confirmá con el SHA-256 del BUZÓN'}${pending.notes ? ' · Novedades: ' + pending.notes : ''}`;
-      $('update-sha-label').hidden = pending.signed; $('update-detail').hidden = false;
+      $('update-info').textContent = `${pending.files} archivos · ${(pending.size / 1048576).toFixed(1)} MB · ${pending.signed ? 'firma verificada ✔' : pending.trusted ? 'llegó por tu carpeta de Drive ✔' : 'descargado a mano: confirmá con el SHA-256 del BUZÓN'}${pending.notes ? ' · Novedades: ' + pending.notes : ''}`;
+      $('update-sha-label').hidden = pending.signed || pending.trusted; $('update-detail').hidden = false;
     } else {
       $('update-banner').hidden = true; $('update-detail').hidden = true;
       if (!silent) $('update-status').textContent = `Instalada: ${x.version}. No hay versiones nuevas en: ${x.folders.join(' · ') || '—'}. Descargá el ZIP desde el link del BUZÓN y volvé a buscar.` + (x.rejected?.length ? ' Rechazados: ' + x.rejected.map(r => r.name + ' (' + r.reason + ')').join('; ') : '');
@@ -178,16 +178,53 @@ $('update-check').onclick = () => checkUpdate(false);
 $('update-open').onclick = () => { $('settings').open = true; $('update-detail').scrollIntoView({ behavior: 'smooth', block: 'center' }); (pending && !pending.signed ? $('update-sha') : $('update-apply')).focus(); };
 $('update-apply').onclick = async () => {
   if (!pending) return;
-  const sha = pending.signed ? pending.sha256 : $('update-sha').value.trim().toLowerCase();
-  if (!pending.signed && sha !== pending.sha256) { say('update-notice', '✖ El SHA-256 pegado no coincide con el del ZIP. No se instala nada. Verificá el link del BUZÓN.', 'err'); return; }
+  const sha = (pending.signed || pending.trusted) ? pending.sha256 : $('update-sha').value.trim().toLowerCase();
+  if (!(pending.signed || pending.trusted) && sha !== pending.sha256) { say('update-notice', '✖ El SHA-256 pegado no coincide con el del ZIP. No se instala nada. Verificá el link del BUZÓN.', 'err'); return; }
   if (!confirm(`¿Instalar la versión ${pending.version}? Se hace un respaldo, se prueba la versión nueva y si falla se vuelve sola a la actual. Tus datos no se tocan.`)) return;
-  try { const r = await post('/api/update/apply', { file: pending.file, sha256: sha, confirm: 'ACTUALIZAR' }); say('update-notice', r.message, 'ok'); $('update-banner-text').textContent = r.message; $('update-open').hidden = true; }
+  try { const r = await post('/api/update/apply', { file: pending.file, sha256: sha, confirm: 'ACTUALIZAR' }); say('update-notice', r.message, 'ok'); $('update-banner-text').textContent = r.message; $('update-open').hidden = true; afterApply(); }
   catch (e) { say('update-notice', '✖ ' + e.message, 'err'); }
 };
 $('update-revert').onclick = async () => {
   if (!confirm('¿Volver a la versión anterior? Tus datos no se tocan.')) return;
   try { const r = await post('/api/update/revert', { confirm: 'VOLVER' }); $('update-status').textContent = r.message; } catch (e) { $('update-status').textContent = e.message; }
 };
+
+// ---------- rc5: botón Conectar / Desconectar ChatGPT ----------
+async function toggleChatGPT() {
+  try {
+    const st = await api('/api/status'); if (st.demo || !st.provider_ready) { $('notice').textContent = 'ChatGPT no está autorizado: ejecutá CONECTAR_CHATGPT.bat.'; return; }
+    const r = await post('/api/provider', { connected: !st.chatgpt_connected });
+    $('status').textContent = r.connected ? 'CHATGPT CONECTADO · tocá para desconectar' : 'SOLO MEMORIA DE JARVIS · tocá para conectar ChatGPT';
+    $('status').classList.toggle('local', !r.connected);
+    $('notice').textContent = r.connected ? 'ChatGPT conectado: si la Memoria de Jarvis no sabe, consulta a ChatGPT y guarda la respuesta.' : 'ChatGPT desconectado: responde solo la Memoria de Jarvis (rápido, sin gastar cuota). Ideal para entrenarla.';
+  } catch (e) { $('notice').textContent = e.message; }
+}
+$('status').addEventListener('click', toggleChatGPT);
+$('status').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleChatGPT(); } });
+// ---------- rc5: respuestas guardadas ----------
+document.addEventListener('click', async e => {
+  const f = e.target.closest('.forget-saved'), a = e.target.closest('.ask-again'); if (!f && !a) return;
+  const key = (f || a).dataset.key;
+  try { await post('/api/memory', { action: 'forget_saved', key }); } catch (err) { $('notice').textContent = err.message; return; }
+  if (f) { f.replaceWith(el('small', '✖ Borrada de la Memoria de Jarvis', 'saved-note')); return; }
+  $('question').value = a.dataset.q; $('notice').textContent = 'Borré la respuesta guardada; consultando de nuevo…'; $('form').requestSubmit();
+});
+// ---------- rc5: actualización automática desde la carpeta ACTUALIZACIONES de Drive ----------
+let lastActivity = Date.now();
+['keydown', 'pointerdown'].forEach(t => document.addEventListener(t, () => { lastActivity = Date.now(); }, { passive: true }));
+try { $('update-auto').checked = localStorage.getItem('jv-update-auto') === '1'; } catch { }
+$('update-auto').onchange = () => { try { localStorage.setItem('jv-update-auto', $('update-auto').checked ? '1' : '0'); } catch { } };
+setInterval(async () => {
+  await checkUpdate(true);
+  if (pending && (pending.signed || pending.trusted) && $('update-auto').checked && Date.now() - lastActivity > 120000) {
+    try { const r = await post('/api/update/apply', { file: pending.file, sha256: pending.sha256, confirm: 'ACTUALIZAR' }); $('update-banner-text').textContent = r.message; $('update-open').hidden = true; afterApply(); } catch (e) { $('update-banner-text').textContent = e.message; }
+  }
+}, 600000);
+function afterApply() {
+  // Jarvis se cierra solo, actualiza y abre una ventana nueva. Esta queda vieja: se cierra sola al terminar.
+  setTimeout(() => { $('update-banner-text').textContent = 'Actualizando… se va a abrir una ventana nueva. Esta se cierra sola.'; }, 1500);
+  setTimeout(() => { try { window.close(); } catch { } }, 60000);
+}
 
 refreshStats(); bundled(); device(); checkUpdate(true);
 })();

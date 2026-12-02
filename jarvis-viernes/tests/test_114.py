@@ -159,7 +159,7 @@ class Http114(unittest.TestCase):
         r = self.chat('¿cuál es la capital de Mongolia?'); self.assertEqual(r['origin'], 'ChatGPT'); self.assertEqual(self.p.calls, 1)
         cat = json.loads(self.req('/api/core/catalog')[2]); self.assertEqual(cat['unknown'][0]['text'], '¿cuál es la capital de Mongolia?')
         self.assertEqual(self.chat('jarvis, aprendé esto')['core_action'], 'abrir_ensenar')
-        self.assertEqual(self.chat('qué hora es')['origin'], 'J.V. Core · herramienta local'); self.assertEqual(self.p.calls, 1)
+        self.assertEqual(self.chat('qué hora es')['origin'], 'Memoria de Jarvis · herramienta (fecha y hora)'); self.assertEqual(self.p.calls, 1)
 
     def test_remember_device_ticket_and_forget(self):
         self.assertEqual(self.req('/api/status', auth=False)[0], 401)

@@ -29,10 +29,34 @@ def sha256_file(path):
         for chunk in iter(lambda: f.read(1 << 20), b''): h.update(chunk)
     return h.hexdigest()
 
+BUZON = 'J.A.R.V.I.S-VIERNES'
+def drive_dirs():
+    """rc5: carpeta ACTUALIZACIONES del buzón, sincronizada por Google Drive para escritorio (G:\\Mi unidad\\… o similar).
+    Es la cuenta privada de Gonza: los paquetes que aparecen acá se consideran de canal confiable (no hace falta pegar el SHA-256)."""
+    out = []
+    if os.getenv('JV_DRIVE_DIR'): out.append(Path(os.environ['JV_DRIVE_DIR']))
+    if os.name == 'nt':
+        for letter in 'GHIJKLMNOPQRSTUVWXYZDEF':
+            for mine in ('Mi unidad', 'My Drive'):
+                out.append(Path(f'{letter}:/') / mine / BUZON / 'ACTUALIZACIONES')
+    home = Path.home()
+    for mine in ('Mi unidad', 'My Drive', 'Google Drive/Mi unidad', 'Google Drive/My Drive'):
+        out.append(home / mine / BUZON / 'ACTUALIZACIONES')
+    seen = []; res = []
+    for d in out:
+        try:
+            if d.is_dir() and str(d).lower() not in seen: seen.append(str(d).lower()); res.append(d)
+        except OSError: pass
+    return res
+
 def search_dirs(data):
-    home = Path.home(); dirs = [Path(data) / 'actualizaciones', home / 'Downloads', home / 'Descargas', home / 'Desktop', home / 'Escritorio']
+    home = Path.home(); dirs = drive_dirs() + [Path(data) / 'actualizaciones', home / 'Downloads', home / 'Descargas', home / 'Desktop', home / 'Escritorio']
     if os.getenv('JV_UPDATE_DIR'): dirs.insert(0, Path(os.environ['JV_UPDATE_DIR']))
     return [d for d in dirs if d.is_dir()]
+
+def trusted(path):
+    try: return any(Path(path).resolve().parent == d.resolve() for d in drive_dirs())
+    except OSError: return False
 
 def inspect(zip_path, current, key=None):
     """Valida el paquete sin extraer nada. Devuelve un resumen o lanza ValueError con un motivo claro."""
@@ -80,7 +104,7 @@ def inspect(zip_path, current, key=None):
             if hashlib.sha256(z.read(entry)).hexdigest() != h: raise ValueError('El archivo no coincide con su SHA-256: ' + name)
         notes = m.get('notas', '')
         return {'file': str(zip_path), 'name': zip_path.name, 'version': version, 'files': len(m['files']), 'notes': notes[:2000] if isinstance(notes, str) else '',
-                'signed': signed, 'sha256': sha256_file(zip_path), 'prefix': prefix, 'size': zip_path.stat().st_size}
+                'signed': signed, 'trusted': trusted(zip_path), 'sha256': sha256_file(zip_path), 'prefix': prefix, 'size': zip_path.stat().st_size}
 
 def find(data, current, key=None):
     """La versión válida más nueva entre los ZIP descargados. Los inválidos se informan sin instalar nada."""

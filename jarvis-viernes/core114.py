@@ -116,6 +116,11 @@ class Core:
     def _merge(self, new, label, answer, examples, source):
         intents = new['intents']; key = norm(label)
         if len(intents) >= MAX_INTENTS and key not in intents: raise ValueError('Límite de intenciones.')
+        # rc5: lo que enseñó Gonza (origen «usuario») tiene prioridad. Un lote de maestros no puede mover sus ejemplos: se omiten.
+        if source != 'usuario':
+            owned = {norm(e['text']) for k, x in intents.items() if k != key for e in x['examples'] if e.get('source', 'usuario') == 'usuario'}
+            examples = [e for e in examples if norm(e) not in owned]
+            if not examples: return
         taught = {norm(e) for e in examples}
         for other in [k for k in intents if k != key]:  # una frase pertenece a una sola intención: la última enseñanza la mueve
             kept = [e for e in intents[other]['examples'] if norm(e['text']) not in taught]
@@ -307,7 +312,8 @@ class Core:
             self.last = {'question': q, 'label': label, 'time': time.monotonic(),
                          'why': f'Reconocí la intención «{self._label(label)}» con una similitud de {score:.2f} (mínimo {THRESHOLD}). El ejemplo más parecido que me enseñaste fue «{ex}». Si me equivoqué, decí «no era eso».'}
             self._count('aprendido')
-            return {'answer': entry['answer'], 'kind': 'aprendido', 'intent': label, 'score': round(score, 3)}
+            teacher = entry['examples'][nearest].get('source', 'usuario') if nearest is not None else 'usuario'
+            return {'answer': entry['answer'], 'kind': 'aprendido', 'intent': label, 'score': round(score, 3), 'teacher': teacher}
 
     def _label(self, key): return self.data['intents'].get(key, {}).get('label', key)
     def _fact_by_note(self, text):
