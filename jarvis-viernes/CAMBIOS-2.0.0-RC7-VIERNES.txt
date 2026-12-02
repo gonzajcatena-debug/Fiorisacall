@@ -1,0 +1,11 @@
+2.0.0-rc7 — VIERNES sobre rc6 (J.A.R.V.I.S.) — 2026-12-02. Opción C elegida por Gonza: «Aprobar e instalar».
+- aprobacion116.py: clave Ed25519 propia de la PC (privada cifrada con DPAPI en %LOCALAPPDATA%; pública al lado). El clic de Gonza
+  firma {versión, SHA-256 del ZIP, manifiesto preparado}; queda en la carpeta de preparación y en updates/aprobaciones.json.
+- actualizador114.run_apply: si el plan viene aprobado, verifica la firma ANTES de copiar nada. Sin aprobación o con algo cambiado después
+  del clic: no instala y lo informa.
+- server.py: /api/update/apply con approve=true firma con la clave local. Se mantienen las protecciones de la rc6 (mismos bytes, sin downgrade,
+  instalación automática solo con firma de publicación).
+- Interfaz: botón «✔ Aprobar e instalar», sin pegar el SHA-256 (se muestra para referencia). Casilla de instalación automática oculta.
+- Pruebas: 107/107 (tests/test_rc7.py: instala con aprobación, no instala sin aprobación, rechaza cambios después del clic, reutiliza la clave,
+  endpoint firma y lanza el auxiliar).
+Nota: la rc4/rc6 instaladas todavía piden el SHA-256 para instalar la rc7 (es la última vez). Desde la rc7: un clic.

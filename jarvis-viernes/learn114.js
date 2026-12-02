@@ -164,8 +164,8 @@ async function checkUpdate(silent) {
     if (pending) {
       $('update-banner-text').textContent = `Hay una nueva versión (${pending.version})`; $('update-banner').hidden = false;
       $('update-status').textContent = `Instalada: ${x.version} · Disponible: ${pending.version} (${pending.name})`;
-      $('update-info').textContent = `${pending.files} archivos · ${(pending.size / 1048576).toFixed(1)} MB · ${pending.signed ? 'firma verificada ✔' : 'sin firma: confirmá con el SHA-256 del BUZÓN'}${pending.notes ? ' · Novedades: ' + pending.notes : ''}`;
-      $('update-sha-label').hidden = pending.signed; $('update-detail').hidden = false;
+      $('update-info').textContent = `${pending.files} archivos · ${(pending.size / 1048576).toFixed(1)} MB · SHA-256 ${pending.sha256.slice(0, 12)}… · al aprobar, tu clic queda firmado en esta PC${pending.notes ? ' · Novedades: ' + pending.notes : ''}`;
+      $('update-sha-label').hidden = true; $('update-detail').hidden = false;
     } else {
       $('update-banner').hidden = true; $('update-detail').hidden = true;
       if (!silent) $('update-status').textContent = `Instalada: ${x.version}. No hay versiones nuevas en: ${x.folders.join(' · ') || '—'}. Descargá el ZIP desde el link del BUZÓN y volvé a buscar.` + (x.rejected?.length ? ' Rechazados: ' + x.rejected.map(r => r.name + ' (' + r.reason + ')').join('; ') : '');
@@ -175,13 +175,12 @@ async function checkUpdate(silent) {
 function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch { return null; } }
 function sessionStorageSet(k) { try { sessionStorage.setItem(k, '1'); } catch { } }
 $('update-check').onclick = () => checkUpdate(false);
-$('update-open').onclick = () => { $('settings').open = true; $('update-detail').scrollIntoView({ behavior: 'smooth', block: 'center' }); (pending && !pending.signed ? $('update-sha') : $('update-apply')).focus(); };
+$('update-open').onclick = () => { $('settings').open = true; $('update-detail').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('update-apply').focus(); };
 $('update-apply').onclick = async () => {
   if (!pending) return;
-  const sha = (pending.signed) ? pending.sha256 : $('update-sha').value.trim().toLowerCase();
-  if (!(pending.signed) && sha !== pending.sha256) { say('update-notice', '✖ El SHA-256 pegado no coincide con el del ZIP. No se instala nada. Verificá el link del BUZÓN.', 'err'); return; }
-  if (!confirm(`¿Instalar la versión ${pending.version}? Se hace un respaldo, se prueba la versión nueva y si falla se vuelve sola a la actual. Tus datos no se tocan.`)) return;
-  try { const r = await post('/api/update/apply', { file: pending.file, sha256: sha, confirm: 'ACTUALIZAR' }); say('update-notice', r.message, 'ok'); $('update-banner-text').textContent = r.message; $('update-open').hidden = true; afterApply(); }
+  const sha = pending.sha256;  // rc7 (opción C): Gonza aprueba con un clic; la aprobación se firma en esta PC
+  if (!confirm(`¿Aprobás e instalás la versión ${pending.version}? Se hace un respaldo, se prueba la versión nueva y si falla se vuelve sola a la actual. Tus datos no se tocan.`)) return;
+  try { const r = await post('/api/update/apply', { file: pending.file, sha256: sha, confirm: 'ACTUALIZAR', approve: true }); say('update-notice', r.message, 'ok'); $('update-banner-text').textContent = r.message; $('update-open').hidden = true; afterApply(); }
   catch (e) { say('update-notice', '✖ ' + e.message, 'err'); }
 };
 $('update-revert').onclick = async () => {

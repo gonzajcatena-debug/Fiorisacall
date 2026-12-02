@@ -178,6 +178,9 @@ def run_apply(plan, start=None, health_timeout=120):
     if lock is None:
         write_result(data, ok=False, version=version, previous=previous, message='El servidor anterior no se cerró a tiempo. No se cambió nada.'); return False
     try:
+        if plan.get('approved'):  # rc7: opción C — verificar la firma local de «Aprobar e instalar» antes de tocar nada
+            from aprobacion116 import verify
+            verify(staging, data, version)
         m = json.loads((staging / 'manifest.json').read_text(encoding='utf-8'))
         changes = {}
         for name, h in m['files'].items():
