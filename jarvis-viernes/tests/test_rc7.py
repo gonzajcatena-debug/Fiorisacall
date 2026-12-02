@@ -43,7 +43,7 @@ class ApproveEndpoint(unittest.TestCase):
         from urllib.request import Request, urlopen
         from server import Bridge, LocalStore, ThreadingHTTPServer, make_handler
         t = Path(tempfile.mkdtemp()); data = t / 'datos'; (data / 'actualizaciones').mkdir(parents=True); src = t / 'src'; src.mkdir(); (src / 'app.js').write_text('x')
-        z, _, _ = publicar114.build(src, '2.0.0-rc9', '', None, data / 'actualizaciones')
+        z, _, _ = publicar114.build(src, '2.0.3', '', None, data / 'actualizaciones')
         v = Vault(os.urandom(32)); b = Bridge(LocalStore(data / 'historial.sqlite3', v), type('P', (), {'demo': False, 'ready': lambda s: True})())
         b.data_dir = data; b.shutdown_callback = lambda: None
         srv = ThreadingHTTPServer(('127.0.0.1', 0), make_handler(b, 'clave')); threading.Thread(target=srv.serve_forever, daemon=True).start(); url = f'http://127.0.0.1:{srv.server_port}'
@@ -53,7 +53,7 @@ class ApproveEndpoint(unittest.TestCase):
             r = Request(url + '/api/update/apply', data=body, method='POST', headers={'Content-Type': 'application/json', 'Origin': url, 'Authorization': 'Basic ' + base64.b64encode(b'jarvis:clave').decode()})
             with urlopen(r, timeout=10) as res: self.assertEqual(res.status, 200)
             plan = json.loads((data / 'updates' / 'plan.json').read_text()); sp.assert_called_once()
-            aprobacion116.verify(plan['staging'], data, '2.0.0-rc9')
+            aprobacion116.verify(plan['staging'], data, '2.0.3')
         srv.shutdown(); srv.server_close()
 
 if __name__ == '__main__': unittest.main()

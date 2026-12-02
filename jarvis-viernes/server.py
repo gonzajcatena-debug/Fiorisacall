@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='2.0.0-rc8'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='2.0.2-rc1'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MAX_BODY=20000; MAX_CORE_BODY=400000; MAX_TEXT=4000  # 1.14: los lotes importados pueden pesar más que una orden
 ROUTES={'jarvis','viernes','ambos','auto'}
@@ -129,7 +129,7 @@ def validate(data):
 
 class Bridge:
     def __init__(self,store,providers):
-        self.store=store; self.providers=providers; self.lock=threading.Lock(); self.presence_lock=threading.Lock(); self.presences={}; self.partial_lock=threading.Lock(); self.partial=None; self.review_queue=None; self.core=None; self.saved=None; self.shutdown_callback=None
+        self.store=store; self.providers=providers; self.lock=threading.Lock(); self.presence_lock=threading.Lock(); self.presences={}; self.partial_lock=threading.Lock(); self.partial=None; self.review_queue=None; self.core=None; self.saved=None; self.jobs=None; self.shutdown_callback=None
         if isinstance(store,LocalStore) and store.vault is not None:
             from cola111 import ReviewQueue
             from core114 import Core  # 1.14 VIERNES: mismo archivo cifrado que 1.13 (lo aprendido se conserva)
@@ -137,6 +137,8 @@ class Bridge:
             self.review_queue=ReviewQueue(Path(store.path).parent/'reviews.sqlite3',store.vault)
             from respuestas115 import SavedAnswers  # rc5: respuestas de ChatGPT guardadas solas, aparte de lo enseñado
             self.saved=SavedAnswers(Path(store.path).parent/'respuestas115.enc',store.vault)
+            from jobhunter202 import JobHunter  # 2.0.2: Job Hunter dentro de Jarvis (modo práctica, cifrado)
+            self.jobs=JobHunter(Path(store.path).parent/'jobhunter202.enc',store.vault)
         self.last_saved=None
         # Recovery is safe only for the single local server. Do not touch active cloud workers.
         if isinstance(self.store,LocalStore): self.store.recover_interrupted()
@@ -383,8 +385,8 @@ def make_handler(bridge,password=''):
             if self.path.startswith('/entrar?'): return self.enter()
             if not self.authorized(): return
             if self.path=='/core.png': return self.reply(200,(ROOT/'core.png').read_bytes(),'image/png',cache='private, max-age=86400')  # 1.1.1: la imagen (1,9 MB) no se vuelve a descargar en cada recarga
-            if self.path in ('/','/index.html','/app.js','/learn114.js','/style.css'):
-                name='index.html' if self.path=='/' else self.path[1:]; typ={'index.html':'text/html','app.js':'application/javascript','learn114.js':'application/javascript','style.css':'text/css'}[name]
+            if self.path in ('/','/index.html','/app.js','/learn114.js','/jobs202.js','/style.css'):
+                name='index.html' if self.path=='/' else self.path[1:]; typ={'index.html':'text/html','app.js':'application/javascript','learn114.js':'application/javascript','jobs202.js':'application/javascript','style.css':'text/css'}[name]
                 return self.reply(200,(ROOT/name).read_bytes(),typ+'; charset=utf-8')
             if self.path=='/api/status': return self.reply(200,{'version':VERSION,'plan':getattr(bridge.providers,'single_agent',False),'demo':bridge.providers.demo,'ready':bridge.providers.ready() or bridge.core is not None,'chatgpt_connected':bridge.chatgpt_connected(),'provider_ready':bridge.providers.ready(),'model':getattr(bridge.providers,'model',None),'core':bridge.core is not None,'storage':'firestore' if isinstance(bridge.store,CloudStore) else 'sqlite'})
             if self.path=='/api/core': return self.reply(200,{'enabled':bridge.core is not None,**(bridge.core.stats() if bridge.core else {})})
@@ -392,6 +394,19 @@ def make_handler(bridge,password=''):
                 times=sorted(x['timing']['provider_ms'] for x in bridge.store.recent(30) if x.get('timing') and x.get('source')!='core_local' and x['status']=='done')
                 return self.reply(200,{'model':getattr(bridge.providers,'model',None),'samples':len(times),'p50_ms':times[(len(times)-1)//2] if times else None,'p95_ms':times[max(0,__import__('math').ceil(len(times)*.95)-1)] if times else None,'local':sum(x.get('source')=='core_local' for x in bridge.store.recent(30)),'process':process_usage(),'version':VERSION})
             if self.path=='/api/live': return self.reply(200,bridge.live())
+            if self.path=='/api/jobs' or self.path.startswith('/api/jobs/'):
+                if not bridge.jobs: return self.reply(200,{'enabled':False})
+                parts=self.path.split('/')[3:]
+                try:
+                    if not parts: return self.reply(200,{'enabled':True,**bridge.jobs.profile(),'postulaciones':bridge.jobs.listing()})
+                    if not re.fullmatch(r'[0-9a-f-]{36}',parts[0]): return self.reply(404,{'error':'No encontrado.'})
+                    if len(parts)==1: return self.reply(200,bridge.jobs.view(parts[0]))
+                    import jobhunter202 as jh
+                    app=bridge.jobs.get(parts[0]); safe=re.sub(r'[^A-Za-z0-9]+','-',app['empresa'])[:40] or 'empresa'
+                    if parts[1]=='cv.pdf': return self.reply(200,jh.export_pdf(app['cv']),'application/pdf',extra={'Content-Disposition':f'attachment; filename="CV-{safe}.pdf"'})
+                    if parts[1]=='cv.docx': return self.reply(200,jh.export_docx(app['cv']),'application/vnd.openxmlformats-officedocument.wordprocessingml.document',extra={'Content-Disposition':f'attachment; filename="CV-{safe}.docx"'})
+                except ValueError as e: return self.reply(404,{'error':str(e)})
+                return self.reply(404,{'error':'No encontrado.'})
             if self.path=='/api/memory/saved': return self.reply(200,{'items':bridge.saved.catalog() if bridge.saved else [],**(bridge.saved.stats() if bridge.saved else {'saved_answers':0})})
             if self.path=='/api/core/catalog': return self.reply(200,bridge.core.catalog() if bridge.core else {'intents':[],'facts':[],'unknown':[]})
             if self.path=='/api/core/lotes':
@@ -424,12 +439,12 @@ def make_handler(bridge,password=''):
             self.reply(404,{'error':'No encontrado.'})
         def do_POST(self):
             if not self.authorized(): return
-            if self.path not in ('/api/chat','/api/presence','/api/clear','/api/reviews','/api/core','/api/shutdown','/api/launch-ticket','/api/device/forget','/api/update/apply','/api/update/revert','/api/provider','/api/memory'): return self.reply(404,{'error':'No encontrado.'})
+            if self.path not in ('/api/chat','/api/presence','/api/clear','/api/reviews','/api/core','/api/shutdown','/api/launch-ticket','/api/device/forget','/api/update/apply','/api/update/revert','/api/provider','/api/memory','/api/jobs'): return self.reply(404,{'error':'No encontrado.'})
             origin=self.headers.get('Origin');host=self.headers.get('Host');
             if self.headers.get_content_type()!='application/json' or self.headers.get('Sec-Fetch-Site')=='cross-site' or (origin and origin not in ('http://'+host,'https://'+host)): return self.reply(415,{'error':'Origen o formato no permitido.'})
             try:
                 n=int(self.headers.get('Content-Length','0'))
-                if n<1 or n>(MAX_CORE_BODY if self.path=='/api/core' else MAX_BODY): return self.reply(413,{'error':'Solicitud demasiado grande o vacía.'})
+                if n<1 or n>(MAX_CORE_BODY if self.path in ('/api/core','/api/jobs') else MAX_BODY): return self.reply(413,{'error':'Solicitud demasiado grande o vacía.'})
                 data=json.loads(self.rfile.read(n))
                 if self.path=='/api/core':
                     if not bridge.core or not isinstance(data,dict):raise Invalid('Core cifrado no disponible.')
@@ -454,6 +469,27 @@ def make_handler(bridge,password=''):
                             out=bridge.core.exam(EXAMENES[data['name']])
                         else:raise ValueError('Acción inválida.')
                     except ValueError as e:raise Invalid(str(e)) from None
+                    return self.reply(200,out)
+                if self.path=='/api/jobs':
+                    j=bridge.jobs
+                    if not j or not isinstance(data,dict): raise Invalid('Job Hunter no disponible.')
+                    a=data.get('action'); i=data.get('id')
+                    try:
+                        if a=='import_cv': out={'perfil':j.import_cv(data.get('text'))}
+                        elif a=='import_profile': out={'perfil':j.import_profile(data.get('profile'))}
+                        elif a=='confirm_profile': out={'ok':j.confirm_profile(data.get('profile'))}
+                        elif a=='new': out=j.new_application(data.get('empresa'),data.get('puesto'),data.get('url'),data.get('texto'))
+                        elif a=='edit': out=j.edit(i,data.get('campos'),data.get('perfil_cv'))
+                        elif a=='approve': out=j.approve(i,data.get('huella'))
+                        elif a=='reject': out=j.reject(i,data.get('motivo'))
+                        elif a=='send': out=j.send(i)
+                        elif a=='review_jarvis':
+                            if not (bridge.chatgpt_connected() and getattr(bridge.providers,'single_agent',False) and bridge.providers.ready()): raise ValueError('ChatGPT no está conectado: la revisión de J.A.R.V.I.S. queda pendiente.')
+                            out=j.review(i,'jarvis',lambda prompt: bridge.providers.ask(J,'direct',{'question':prompt,'history':[]})[0])
+                        else: raise ValueError('Acción inválida.')
+                    except ProviderError as e: raise Invalid(str(e)) from None
+                    except ValueError as e: raise Invalid(str(e)) from None
+                    if isinstance(out,dict) and 'huella' not in out and 'cv' in out: out=j.view(out['id'])
                     return self.reply(200,out)
                 if self.path=='/api/provider':
                     if type(data.get('connected')) is not bool: raise Invalid('Indicá conectado o desconectado.')
