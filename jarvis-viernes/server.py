@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='2.0.0-rc5'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='2.0.0-rc6'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MAX_BODY=20000; MAX_CORE_BODY=400000; MAX_TEXT=4000  # 1.14: los lotes importados pueden pesar más que una orden
 ROUTES={'jarvis','viernes','ambos','auto'}
@@ -487,7 +487,10 @@ def make_handler(bridge,password=''):
                         try:info=up.inspect(target,VERSION,update_key())
                         except ValueError as e:raise Invalid(str(e)) from None
                         if not hmac.compare_digest(str(data.get('sha256','')).strip().lower(),info['sha256']):raise Invalid('El SHA-256 no coincide con el del paquete. No se instala nada.')
-                        staging=up.stage(info,d)
+                        if data.get('automatic') is True and not info['signed']:
+                            raise Invalid('La instalación automática requiere una firma verificada.')
+                        try:staging=up.stage(info,d)
+                        except ValueError as e:raise Invalid(str(e)) from None
                         plan={'root':str(ROOT),'data':str(d),'staging':str(staging),'backup':str(d/'updates'/('respaldo-'+VERSION+'-'+_dt.now().strftime('%Y%m%d-%H%M%S'))),'version':info['version'],'previous':VERSION}
                         args=['--aplicar']
                     else:

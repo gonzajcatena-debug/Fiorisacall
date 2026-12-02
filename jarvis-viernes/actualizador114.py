@@ -13,7 +13,7 @@ Aplicación (proceso auxiliar, con el servidor cerrado): respaldo de los archivo
 arranque de la versión nueva → prueba de salud (/api/status con la versión nueva, hasta 120 s) → si falla, vuelta atrás
 automática y se arranca la anterior. Los datos de %LOCALAPPDATA% (historial, autorización, Core, preferencias) nunca se tocan.
 """
-import hashlib, json, os, re, stat, subprocess, sys, time, zipfile
+import io, hashlib, json, os, re, stat, subprocess, sys, time, zipfile
 from datetime import datetime
 from pathlib import Path
 from secure109 import canon, un64, atomic
@@ -58,11 +58,22 @@ def trusted(path):
     try: return any(Path(path).resolve().parent == d.resolve() for d in drive_dirs())
     except OSError: return False
 
+def package_bytes(path):
+    try:
+        with Path(path).open('rb') as file:
+            payload = file.read(MAX_ZIP + 1)
+    except OSError as exc:
+        raise ValueError('No se pudo leer el ZIP.') from exc
+    if len(payload) > MAX_ZIP:
+        raise ValueError('El ZIP es demasiado grande.')
+    return payload
+
+
 def inspect(zip_path, current, key=None):
     """Valida el paquete sin extraer nada. Devuelve un resumen o lanza ValueError con un motivo claro."""
     zip_path = Path(zip_path)
-    if not zip_path.is_file() or zip_path.stat().st_size > MAX_ZIP: raise ValueError('Archivo inexistente o demasiado grande.')
-    try: z = zipfile.ZipFile(zip_path)
+    payload = package_bytes(zip_path)
+    try: z = zipfile.ZipFile(io.BytesIO(payload))
     except zipfile.BadZipFile: raise ValueError('El ZIP está dañado o incompleto (¿terminó la descarga?).') from None
     with z:
         infos = z.infolist()
@@ -104,7 +115,7 @@ def inspect(zip_path, current, key=None):
             if hashlib.sha256(z.read(entry)).hexdigest() != h: raise ValueError('El archivo no coincide con su SHA-256: ' + name)
         notes = m.get('notas', '')
         return {'file': str(zip_path), 'name': zip_path.name, 'version': version, 'files': len(m['files']), 'notes': notes[:2000] if isinstance(notes, str) else '',
-                'signed': signed, 'trusted': trusted(zip_path), 'sha256': sha256_file(zip_path), 'prefix': prefix, 'size': zip_path.stat().st_size}
+                'signed': signed, 'trusted': trusted(zip_path), 'sha256': hashlib.sha256(payload).hexdigest(), 'prefix': prefix, 'size': len(payload)}
 
 def find(data, current, key=None):
     """La versión válida más nueva entre los ZIP descargados. Los inválidos se informan sin instalar nada."""
@@ -123,7 +134,10 @@ def find(data, current, key=None):
 def stage(info, data):
     """Extrae SOLO los archivos del manifiesto (ya verificados) a una carpeta de preparación."""
     staging = Path(data) / 'updates' / ('staging-' + info['version'] + '-' + datetime.now().strftime('%Y%m%d-%H%M%S'))
-    with zipfile.ZipFile(info['file']) as z:
+    payload = package_bytes(info['file'])
+    if hashlib.sha256(payload).hexdigest() != info['sha256']:
+        raise ValueError('El ZIP cambió durante la preparación. Volvé a buscar la actualización.')
+    with zipfile.ZipFile(io.BytesIO(payload)) as z:
         m = json.loads(z.read(info['prefix'] + MANIFEST).decode('utf-8'))
         for name, h in m['files'].items():
             b = z.read(info['prefix'] + safe(name))
