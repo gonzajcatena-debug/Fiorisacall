@@ -50,6 +50,8 @@ def bundled(root):
     """Lotes incluidos en la carpeta lotes/ del paquete (solo lectura)."""
     folder = Path(root) / 'lotes'; out = []
     for p in sorted(folder.glob('LOTE-*.json'), key=lambda x: x.name.lower()) if folder.is_dir() else []:
+        if p.name == 'LOTE-VIERNES-1.14.json' and (folder / 'LOTE-VIERNES-2.0.0.json').is_file():
+            continue
         try:
             batches = read_batches(p.read_text(encoding='utf-8'))
             out.append({'file': p.name, 'batches': len(batches), 'examples': sum(len(b['examples']) for b in batches), 'sources': sorted({b['source'] for b in batches}), 'text': p.read_text(encoding='utf-8')})

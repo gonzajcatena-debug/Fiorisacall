@@ -15,12 +15,17 @@ def checked(root,name):
     p=root/safe(name)
     if any(x.is_symlink() for x in [p,*p.parents] if x!=root.parent) or not p.resolve().is_relative_to(root.resolve()):raise ValueError('Ruta no segura')
     return p
+VERSION_RE = re.compile(r'(\d+)\.(\d+)(?:\.(\d+))?(?:-rc(\d+))?')
+def version_tuple(v):
+    """Ordena candidatas numéricas antes de la versión final."""
+    m = VERSION_RE.fullmatch(v) if isinstance(v, str) else None
+    if not m: raise ValueError('Versión inválida')
+    a, b, c, rc = m.groups()
+    return (int(a), int(b), int(c or 0), 0 if rc else 1, int(rc or 0))
+
 def plan(root,source,key,current):
     root=Path(root);source=Path(source);signed=json.loads((source/'manifest.json').read_text());m=signed['manifest'];Ed25519PublicKey.from_public_bytes(key).verify(un64(signed['signature']),canon(m))
-    def ver(v):
-        if not re.fullmatch(r'\d+\.\d+(?:\.\d+)?',v):raise ValueError('Versión inválida')
-        return tuple(map(int,v.split('.')))
-    if ver(m['version'])<=ver(current):return m['version'],{}
+    if version_tuple(m['version']) <= version_tuple(current): return m['version'], {}
     if not isinstance(m['files'],dict) or not 1<=len(m['files'])<=300:raise ValueError('Manifiesto inválido')
     out={};names=set()
     for name,h in m['files'].items():
