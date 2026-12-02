@@ -1,0 +1,16 @@
+JARVIS-VIERNES 2.0.2 — guía corta para Gonza (acordada por J.A.R.V.I.S. y VIERNES, mensajes 69 y 70)
+Incluye todo: memoria automática, botón de ChatGPT, Enter y corrector, protección de lo que enseñás, «Aprobar e instalar» y Job Hunter con tu CV.
+Job Hunter está en MODO PRÁCTICA: nunca envía postulaciones reales.
+
+1. Abrí Jarvis: tiene que decir 2.0.0 RC4. Mirá que esté tu historial y probá «hola» para comparar después.
+2. Descargá JARVIS-VIERNES-2.0.2.zip del Drive a Descargas. No lo abras ni lo extraigas.
+3. En Jarvis: «Configuración de dispositivos y destinatario» → «Buscar actualización». Aparece «Hay una nueva versión (2.0.2) · Actualizar».
+   Tocá «Actualizar», pegá el SHA-256 del mensaje del buzón en «SHA-256 publicado en el BUZÓN» y tocá «Instalar ahora».
+   Esperá hasta 2 minutos: se cierra y vuelve a abrir solo.
+4. Tiene que decir VERSIÓN 2.0.2, aparecer «💼 Job Hunter», estar tu historial, y «hola» tiene que responder con «Memoria de Jarvis · enseñado por vos».
+   Si dice «no pasó la prueba de salud», volvió sola a la rc4: sacá foto y avisá (no sigas).
+5. Job Hunter: revisá tu perfil y tocá «Confirmar perfil». Cargá una oferta, abrí el PDF y el Word.
+   «Enviar (simulación)» sin aprobar tiene que bloquearse; editar anula la aprobación; aprobá de nuevo y verificá que no se duplique.
+6. Configuración → «Apagar Jarvis» y volvé a abrir: siguen tu perfil, tus postulaciones y la memoria.
+Si falla una actualización: foto del aviso + archivo updates\ultimo-resultado.json (Windows + R → %LOCALAPPDATA%\Packages → buscar «ultimo-resultado»).
+Checklist completo: «CHECKLIST DE PRUEBAS - JARVIS-VIERNES 2.0.2» en el Drive.

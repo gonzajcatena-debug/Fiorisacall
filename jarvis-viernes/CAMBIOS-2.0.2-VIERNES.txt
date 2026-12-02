@@ -1,4 +1,4 @@
-2.0.2-rc1 — VIERNES sobre 2.0.0-rc8 — 2026-12-02. Actualización ACUMULATIVA: todo lo de rc5–rc8 + Job Hunter (MENSAJES 65–67).
+2.0.2 — VIERNES — 2026-12-02. Versión final acumulativa (antes 2.0.2-rc1, mismo contenido + guía LEEME-2.0.2.txt). Actualización ACUMULATIVA: todo lo de rc5–rc8 + Job Hunter (MENSAJES 65–70).
 Se instala desde la 2.0.0-rc4 de la Lenovo (última vez con SHA-256). Después: «Aprobar e instalar».
 
 JOB HUNTER (modo práctica: NUNCA envía postulaciones reales)
