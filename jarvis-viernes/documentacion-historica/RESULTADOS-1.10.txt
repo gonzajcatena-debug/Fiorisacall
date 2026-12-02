@@ -1,0 +1,7 @@
+1.10 — 2026-12-01 — pruebas hechas por VIERNES (Linux, Python 3.13, cryptography 50, PyJWT 2.15, Node 22)
+- 44/44 unittest aprobadas: las 39 de 1.09 (2 de bloqueo adaptadas a intentos distintos, versión 1.10) + 5 nuevas en tests/test_110.py:
+  versión y carpeta de datos; pestaña vieja no bloquea y 10 intentos distintos sí; respuesta del plan por streaming con transporte simulado y modelo pedido una sola vez; mensaje de límite de uso y rechazo de respuesta cortada sin response.completed; VIERNES rechazada en modo plan.
+- Prueba de humo de iniciar.py --demo (msvcrt y DPAPI simulados, porque no es Windows): arranca 1.10, pide código (401 sin código), responde /api/status con el código, crea datos en JarvisViernes\1.09.
+- El bloqueo se reprodujo primero sobre 1.09 sin modificar.
+- Sintaxis JS (node --check) y Python verificadas.
+NO PROBADO: Windows físico, DPAPI real, .bat, Chrome/Safari/iPhone, voz y micrófono, autorización e inferencia reales con la cuenta ChatGPT (los tests usan respuestas simuladas, no son respuestas reales), actualizador con clave de producción. Sin gastos.

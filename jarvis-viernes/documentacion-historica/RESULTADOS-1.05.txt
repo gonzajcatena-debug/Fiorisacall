@@ -1,0 +1,8 @@
+1.05 - Verificación reproducida en Linux del entorno de desarrollo
+- 26 pruebas de la base 1.02: OK.
+- 27 pruebas de la revisión 1.05 (26 regresión + límite diario persistente): OK.
+- node --check app.js y py_compile de Python: OK.
+- Arranque del nuevo launcher, HTTP /api/status y creación de SQLite: OK.
+- Chromium: navegación directa a loopback bloqueada por política. Prueba de UI alternativa con DOM real y puente de fetch a servidor HTTP real: dos vistas 1280x900 y 390x844, imágenes cargadas, controles visibles, sin desbordamiento, click Probar ambos, intercambio y regreso a reposo, mensajes compartidos, sin errores JS: OK. Ver tests/browser_105.py. No verifica CSP ni navegación directa, micrófono o voz.
+- Windows físico, conexión iPhone/Windows y APIs reales: no probados. Sin gasto generado.
+- Puerto 8080 ocupado en el entorno: se corrigió arranque con puerto libre y se verificó respuesta HTTP real. Bloqueo de segunda instancia con el mismo directorio comprobado en Linux; mecanismo Windows pendiente de prueba física.

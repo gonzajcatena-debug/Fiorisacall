@@ -1,0 +1,6 @@
+1.11.1 — 2026-12-01 — pruebas hechas por VIERNES (Linux, Python 3.13, Node 22)
+- 51/51 unittest con ResourceWarning tratado como error: las 48 de 1.11 (aserción de versión 1.11.1) + 3 nuevas en tests/test_111_1.py: mensajes legibles de la cola por HTTP; texto parcial = comienzo de la respuesta final y se borra al terminar; conteo del límite diario.
+- Problemas reproducidos primero sobre 1.11 sin modificar (cola: "JSON inválido"; límite: corta en la orden 6).
+- Prueba de humo de iniciar.py (--demo y --guided) con msvcrt/DPAPI simulados: arranca 1.11.1, interfaz y /api/status correctos, mensaje claro al no conectar.
+- Sintaxis JS y Python verificadas.
+NO PROBADO: Windows físico, voz y micrófono reales, Safari/iPhone, inferencia real con el plan (los tests usan un proveedor simulado), revocación real, actualizador con clave de producción. Sin gastos.

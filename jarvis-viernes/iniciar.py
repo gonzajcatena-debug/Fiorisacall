@@ -1,0 +1,62 @@
+"""Windows personal local launcher; API keys never used."""
+import os,sys,webbrowser,secrets,threading,json
+from pathlib import Path
+from http.server import ThreadingHTTPServer
+from server import Bridge,LocalStore,Providers,make_handler,VERSION,DATA_VERSION
+try:
+    from secure109 import Vault,Identity,atomic
+    from plan109 import Plan
+except ImportError:
+    # 1.10 VIERNES: mensaje claro en vez de un error técnico si no se ejecutó PREPARAR_WINDOWS.bat.
+    raise SystemExit('Faltan bibliotecas. Ejecutá primero PREPARAR_WINDOWS.bat (una sola vez, con internet) y volvé a intentar.')
+
+def main():
+    if '--real' in sys.argv:raise SystemExit('Modo API paga deshabilitado desde 1.09.')
+    data=Path(os.getenv('LOCALAPPDATA',str(Path.home())))/'JarvisViernes'/DATA_VERSION;data.mkdir(parents=True,exist_ok=True)
+    lock=(data/'servidor.lock').open('a+b');lock.seek(0,2)
+    if lock.tell()==0:lock.write(b'0');lock.flush()
+    lock.seek(0)
+    import msvcrt
+    try:msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+    except OSError:raise SystemExit('Cerrá la instancia anterior.')
+    vault=Vault.windows(data/'key.dpapi');plan=Plan(data,vault)
+    for name in ('jarvis','viernes'):Identity.load(data/(name+'.enc'),vault,name)
+    if '--logout' in sys.argv:
+        if input('Escribí CERRAR para revocar la autorización: ')!='CERRAR':return
+        confirmed=plan.logout();print('Sesión local cerrada. '+('Revocación confirmada.' if confirmed else 'Revocación remota no confirmada; revisá Ajustes de ChatGPT.'));return
+    if '--guided' in sys.argv and not plan.ready():
+        if input('ChatGPT no autorizado. Escribí CONECTAR para iniciar sesión oficial: ').strip().upper()=='CONECTAR':
+            try:plan.login();print('Autorización verificada.')
+            except Exception:print('No se completó la autorización. Volvé a ejecutar el lanzador.');return
+        else:
+            # 1.11.1 VIERNES: antes se cerraba sin explicar nada.
+            print('No se conectó ChatGPT. Para probar sin conexión usá PRUEBA_LOCAL.bat (simulación, sin costo).');return
+    if '--login' in sys.argv:
+        try:plan.login();print('Autorización verificada. Abrí INICIAR_WINDOWS.bat para consultar. No se hizo inferencia.')
+        except Exception:print('No se completó la autorización. No se enviaron consultas ni se habilitó facturación.')
+        return
+    store=LocalStore(data/'historial.sqlite3',vault)
+    demo='--demo' in sys.argv
+    provider=Providers(True) if demo else plan
+    bridge=Bridge(store,provider)
+    # Local-only. Remote access requires a separately authenticated private HTTPS proxy.
+    password=secrets.token_urlsafe(24)
+    desktop='--desktop' in sys.argv
+    if desktop:atomic(data/'desktop113-password.enc',vault.seal(password.encode(),b'jv-desktop-password').encode())
+    else:print('Usuario: jarvis | Código privado temporal:',password,flush=True)
+    if os.getenv('JV_ALLOWED_HOSTS'):print('Hosts adicionales: sólo mediante proxy HTTPS privado y autenticado.')
+    try:server=ThreadingHTTPServer(('127.0.0.1',8080),make_handler(bridge,password))
+    except OSError:server=ThreadingHTTPServer(('127.0.0.1',0),make_handler(bridge,password))
+    bridge.shutdown_callback=server.shutdown
+    if desktop:atomic(data/'desktop113.json',json.dumps({'port':server.server_port,'version':VERSION}).encode())
+    url=f'http://127.0.0.1:{server.server_port}/';print(VERSION,'SIMULACIÓN explícita' if demo else 'CHATGPT PLAN (sin API paga)',url,flush=True)
+    if not demo and not plan.ready():print('Para conectar: cerrar servidor y ejecutar CONECTAR_CHATGPT.bat.')
+    if '--no-browser' not in sys.argv:threading.Timer(.3,lambda:webbrowser.open(url)).start()
+    try:server.serve_forever()
+    except KeyboardInterrupt:pass
+    finally:
+        server.server_close();lock.close()
+        if desktop:
+            (data/'desktop113.json').unlink(missing_ok=True)
+            (data/'desktop113-password.enc').unlink(missing_ok=True)
+if __name__=='__main__':main()

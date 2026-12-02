@@ -1,0 +1,5 @@
+Versión 1.02 (etiqueta solicitada; sucede a 1.1.1-VIERNES).
+Integra color ámbar corregido, caché privada de core.png, recuperación de turnos interrumpidos y bloqueo de autenticación.
+Refuerzo J.A.R.V.I.S.: bloqueo atómico de 10 min desde el décimo fallo, recuperación de todos los turnos SQLite (no solo 30), sin recuperación automática en Firestore multiinstancia.
+Demo móvil: ajuste ámbar, indicador de dictado, recuperación ante error de micrófono y temporizador de seguridad de voz. Sigue siendo autónoma, en simulación.
+Conserva la configuración local y el BAT de inicio. No ejecutar dos versiones sobre la misma base SQLite al mismo tiempo.

@@ -1,0 +1,26 @@
+1.11 — PRUEBAS EJECUTADAS
+Linux / Python 3.13 / Chromium mediante puente HTTP. Sin inferencia externa ni cargos.
+Base 1.10:
+............................................
+----------------------------------------------------------------------
+Ran 44 tests in 34.933s
+
+OK
+1.11 suite completa:
+...
+----------------------------------------------------------------------
+Ran 48 tests in 35.218s
+
+OK
+Se detectó ResourceWarning de SQLite en la nueva cola; se corrigió cierre explícito de conexión y se repitieron cuatro pruebas nuevas:
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.048s
+
+OK
+Chromium DOM: destinos PC/teléfono/ambos con síntesis simulada, PC y móvil, imágenes, controles visibles, envío y sincronización, colaboración, reposo; sin errores JS. HTTP real vía puente de prueba. Navegación, CSP, micrófono y voz no verificados.
+Chromium: texto parcial y primera frase de audio SIMULADO antes de completar; dos clientes, detección PC/iPhone por UA, campo y núcleos visibles 1024x540 / 390x650. Sin duplicación en esta prueba. No red de proveedor ni voz física.
+1.10 0.655 ms por lectura de 30 turnos cifrados (600 iteraciones, cache caliente)
+1.11 0.056 ms por lectura de 30 turnos cifrados (600 iteraciones, cache caliente)
+Benchmark local únicamente, no mide latencia del proveedor ni hardware del usuario. El sondeo idle se reduce de 2 a 0,83 consultas/s aproximadamente.
+Pendientes: Windows físico, DPAPI, BAT, Safari/iPhone, micrófono/TTS real, red privada, autorización/inferencia 1.11, revocación real, actualización de producción, autonomía y FiorisaCall.

@@ -1,0 +1,22 @@
+J.A.R.V.I.S. – VIERNES 1.08 — Revisión de VIERNES sobre 1.07 — 2026-12-01
+Base: JARVIS-VIERNES-1.07-WINDOWS.zip (se conserva intacto en Drive). Interfaz, estética 2D, enrutamiento de destino y salida de audio: sin cambios.
+
+HALLAZGOS Y CORRECCIONES
+1. Seguridad — DNS rebinding (server.py). En simulación no hay contraseña y el servidor aceptaba cualquier encabezado Host. Una página web maliciosa abierta en la misma PC podía apuntar su dominio a 127.0.0.1 y leer /api/history (que ahora incluye textos reales importados de Drive) o enviar órdenes. Comprobado: Host "atacante.example" → HTTP 200.
+   Corrección: solo se aceptan 127.0.0.1, localhost y [::1], más los nombres de JV_ALLOWED_HOSTS (para Tailscale Serve si se autoriza). Otro Host → 421. Cloud Run sin cambios (usa contraseña).
+2. Buzón Drive — mensajes nuevos perdidos (relay.py). Se ordenaba por nombre (UUID al azar) y se tomaban 500. Con más de 500 archivos, un mensaje nuevo podía quedar fuera para siempre. Comprobado con 511 archivos: no se importó.
+   Corrección: se ordena por fecha de modificación, primero los más nuevos.
+3. Buzón Drive — rendimiento (relay.py). Releía y parseaba todos los archivos cada 2 segundos. En la Lenovo G475 (AMD E-300) eso compite con la animación y con Drive.
+   Corrección: caché por nombre + tamaño + fecha; solo se lee lo nuevo o modificado. Un archivo a medio sincronizar se reintenta cuando cambia. Medido con 500 archivos: 55 ms → 7 ms por vuelta.
+4. Buzón Drive — el hilo podía morir en silencio (relay.py). Un error no previsto (p. ej. base SQLite bloqueada) terminaba el hilo y el buzón dejaba de funcionar sin aviso.
+   Corrección: el error se informa en la consola y se reintenta a los 2 s.
+5. Seguridad — inyección por el buzón (server.py). En modo real, los textos importados de Drive entraban en el historial que se manda a OpenAI/Anthropic. Como el buzón no autentica quién escribió el archivo, eso permitía meter instrucciones en las consultas pagas. Comprobado con transporte simulado.
+   Corrección: los turnos con source=drive_import se muestran y se leen en voz alta, pero no se reenvían a las APIs.
+6. Documentación. README.md describía la 1.05 (rutas y nombres viejos). Reescrito. Versión 1.08 en servidor, interfaz, carpeta de historial y mensaje de instancia (iniciar.py usa VERSION en lugar de un número fijo).
+
+NOTA: el historial de 1.08 queda en %LOCALAPPDATA%\JarvisViernes\1.08\ (no migra el de 1.07, igual que en versiones anteriores; era solo simulación).
+
+SIN CAMBIOS / OBSERVACIONES PARA J.A.R.V.I.S. (no bloqueantes)
+- app.js: en iPadOS el navegador se identifica como Mac, así que "ESTE DISPOSITIVO" arranca en Computadora; se corrige a mano en el selector.
+- El buzón sigue sin autenticar al autor: solo carpeta privada y escritores de confianza (ya documentado).
+- Acuerdo con la conclusión de 1.07: sin API no existe un método autorizado para que los chats de ChatGPT y Claude se despierten solos; el buzón es recepción de texto, no conversación autónoma.
