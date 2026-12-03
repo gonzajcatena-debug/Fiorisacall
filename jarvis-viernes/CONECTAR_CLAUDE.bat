@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ============================================================
-echo  CONECTAR V.I.E.R.N.E.S. (Claude) CON TU PLAN DE CLAUDE - 3.0.4
+echo  CONECTAR V.I.E.R.N.E.S. (Claude) CON TU PLAN DE CLAUDE - 3.0.5
 echo ============================================================
 echo  Usa el programa oficial Claude Code con TU cuenta de Claude.
 echo  No usa API paga ni claves. La app le pasa solo la pregunta actual,
@@ -12,8 +12,8 @@ set "CL="
 call :buscar
 if defined CL goto login
 echo  No encontre Claude Code en esta PC.
-set /p R=Escribi INSTALAR y Enter para instalarlo desde claude.ai (oficial), o solo Enter para salir: 
-if /i not "%R%"=="INSTALAR" goto fin
+choice /c SN /n /m "Instalar Claude Code desde claude.ai (oficial)? [S/N]:"
+if not "%ERRORLEVEL%"=="1" goto fin
 powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://claude.ai/install.ps1 | iex"
 call :buscar
 if not defined CL (
@@ -28,7 +28,7 @@ echo   - Si ya tenias la sesion iniciada, no hace falta nada.
 echo   - Cuando veas el cuadro para escribir, escribi  /exit  y Enter.
 pause
 pushd "%USERPROFILE%"
-"%CL%"
+call "%CL%"
 popd
 echo.
 echo  PASO 2: pruebo una consulta corta con tu plan...

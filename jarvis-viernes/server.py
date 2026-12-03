@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='3.0.4'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='3.0.5'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MEM='Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.'; AGENTE='Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.';
 MAX_BODY=250000; MAX_CORE_BODY=400000; MAX_TEXT=60000  # 1.14: los lotes importados pueden pesar más que una orden
@@ -195,22 +195,32 @@ class Bridge:
                  '3) lo que me enseñás con «Enseñar» o con los lotes de J.A.R.V.I.S. y V.I.E.R.N.E.S. Todo queda cifrado en esta PC. '
                  'Si algo no querés que quede, tocá «no guardar esto» o decime «no guardes esto».')
     def readonly_answer(self,q):
-        """3.0.4: respuesta SOLO de lectura para las preguntas que V.I.E.R.N.E.S. deja en el buzón (agente, función jvcore).
+        """3.0.5: respuesta SOLO de lectura para las preguntas que V.I.E.R.N.E.S. deja en el buzón (agente, función jvcore).
         No enseña, no recuerda, no olvida, no confirma ni cancela propuestas, no abre paneles y no toca la propuesta pendiente de Gonza."""
         from core114 import norm,YES,NO,REMEMBER,WHEN_SAY,FORGET,TEACH_PANEL
         q=' '.join(str(q).split())[:1000];n=norm(q)
         if not n:return None
         if n in YES or n in NO or REMEMBER.match(q) or WHEN_SAY.match(q) or FORGET.match(n) or TEACH_PANEL.match(n) or (self.saved and self.FORGET_SAVED.match(n)):
             return 'No: por el buzón no se enseña, recuerda, olvida ni confirma nada (solo lectura). Eso lo decide Gonza en la app.',MEM+' · solo lectura'
-        core=self.core;lock=core.lock if core else threading.RLock()
-        with lock:
-            pending=core.pending if core else None
-            try:parts,rest=self.local_answer(q)
-            finally:
-                if core:core.pending=pending
-        parts=[x for x in parts if not x.get('action') and 'borrado' not in (x.get('origin') or '')]
-        if not parts:return None
-        return '\n'.join(x['answer'] for x in parts)+(' [parcial: falta «'+rest[:80]+'»]' if rest else ''),(parts[0].get('origin') or '')
+        if self.SELF_MEMORY.search(n):
+            return self.SELF_ANSWER, MEM+' · sobre mí'
+        from herramientas114 import run
+        tool = run(q)
+        if tool:
+            return tool[0], MEM+' · herramienta local'
+        if self.core is None:
+            return None
+        from core114 import LIST_FACTS, WHY, CORRECTION
+        if any(pattern.match(n) for pattern in (LIST_FACTS, WHY, CORRECTION)):
+            return None
+        with self.core.lock:
+            label, _ = self.core.classify(q)
+            if label is None:
+                return None
+            entry = self.core.data['intents'][label]
+            if any(example.get('source') not in ('jarvis', 'viernes') for example in entry['examples']):
+                return None
+            return entry['answer'], MEM+' · lote de maestros'
     def local_answer(self,q):
         """Devuelve (partes respondidas localmente, texto que queda para ChatGPT o '' si no queda nada)."""
         from core114 import norm

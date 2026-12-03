@@ -181,9 +181,9 @@ class BridgeTests(unittest.TestCase):
     def ask(self, q): return self.b.start({'question': q, 'id': str(uuid.uuid4()), 'target': 'jarvis', 'collaborate': False})
 
     def test_version_and_names(self):
-        self.assertEqual(VERSION, '3.0.4'); self.assertEqual(MEM, 'Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.')
+        self.assertEqual(VERSION, '3.0.5'); self.assertEqual(MEM, 'Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.')
         html = (ROOT / 'index.html').read_text(encoding='utf-8')
-        self.assertIn('<title>J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.0.4</title>', html); self.assertIn('Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.', html)
+        self.assertIn('<title>J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.0.5</title>', html); self.assertIn('Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.', html)
         for f in ('index.html', 'app.js', 'learn114.js', 'jobs202.js', 'agente210.js'):
             text = (ROOT / f).read_text(encoding='utf-8')
             self.assertNotIn('Memoria de Jarvis', text, f); self.assertNotIn('MEMORIA DE JARVIS', text, f); self.assertNotIn('>VIERNES<', text, f)
@@ -228,7 +228,7 @@ class HttpTests(unittest.TestCase):
         except HTTPError as e: return e.code, json.loads(e.read())
 
     def test_agent_api(self):
-        s, x = self.call('/api/agent'); self.assertEqual(s, 200); self.assertTrue(x['enabled']); self.assertEqual(len(x['funcs']), 8)  # 3.0.4: + jvcore
+        s, x = self.call('/api/agent'); self.assertEqual(s, 200); self.assertTrue(x['enabled']); self.assertEqual(len(x['funcs']), 8)  # 3.0.5: + jvcore
         s, x = self.call('/api/agent', {'action': 'run_now'}); self.assertEqual(s, 200); self.assertEqual(x['resultado']['buzon'], 'ok')
         s, x = self.call('/api/agent', {'action': 'toggle', 'func': 'ofertas', 'on': False}); self.assertFalse([f for f in x['funcs'] if f['id'] == 'ofertas'][0]['on'])
         s, x = self.call('/api/agent', {'action': 'set_dir', 'kind': 'buzon', 'path': '/no/existe'}); self.assertEqual(s, 400)

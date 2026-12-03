@@ -1,4 +1,4 @@
-"""3.0.4: V.I.E.R.N.E.S. por la suscripción de Claude (claude304.py) y preguntas de V.I.E.R.N.E.S. a la IA propia por el buzón."""
+"""3.0.5: V.I.E.R.N.E.S. por la suscripción de Claude (claude304.py) y preguntas de V.I.E.R.N.E.S. a la IA propia por el buzón."""
 import json, os, stat, subprocess, sys, tempfile, time, unittest, uuid
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -166,7 +166,7 @@ class Buzon304(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup); self.root = Path(self.tmp.name)
         self.buz = self.root / 'J.A.R.V.I.S-VIERNES'; self.buz.mkdir(); self.t = time.time()
         self.answers = {'hola': ('Hola, Gonza.', 'Memoria · saludo')}
-        self.a = Agent(self.root / 'data', None, '3.0.4', buzon_dirs=[self.buz], clock=lambda: self.t, responder=lambda q: self.answers.get(q))
+        self.a = Agent(self.root / 'data', None, '3.0.5', buzon_dirs=[self.buz], clock=lambda: self.t, responder=lambda q: self.answers.get(q))
     def put(self, name, text, age=120):
         p = self.buz / name; p.write_text(text, encoding='utf-8'); os.utime(p, (self.t - age, self.t - age)); return p
     def out(self, tag): return (self.buz / f'JV-CORE - RESPUESTAS - {tag}.txt').read_text(encoding='utf-8')
@@ -237,19 +237,32 @@ class SoloLectura304(unittest.TestCase):
         self.assertIs(self.b.core.pending, pend)
         self.assertIn('guardé', self.b.core.handle('sí')['answer'])  # Gonza todavía puede confirmar
     def test_contesta_memoria(self):
-        self.b.core.teach({'confirm': 'APRENDER', 'label': 'hola', 'answer': 'Hola, Gonza. ¿En qué te ayudo?', 'examples': ['hola', 'buenas', 'hola jarvis'], 'source': 'usuario'})
+        self.b.core.teach({'confirm': 'APRENDER', 'label': 'hola', 'answer': 'Hola, Gonza. ¿En qué te ayudo?', 'examples': ['hola', 'buenas', 'hola jarvis'], 'source': 'jarvis'})
         r = self.b.readonly_answer('hola'); self.assertEqual(r[0], 'Hola, Gonza. ¿En qué te ayudo?'); self.assertTrue(r[1])
+
+    def test_buzon_no_publica_memoria_privada_ni_cambia_el_contexto(self):
+        core = self.b.core
+        core.handle('recordá que mi color favorito es violeta')
+        core.handle('sí')
+        core.teach({'confirm': 'APRENDER', 'label': 'saludo', 'answer': 'Saludo privado',
+                    'examples': ['hola'], 'source': 'usuario'})
+        core.handle('hola')
+        last = core.last
+        for question in ('qué recordás', 'cuál es mi color favorito', 'hola', 'por qué respondiste eso'):
+            self.assertIsNone(self.b.readonly_answer(question), question)
+        self.assertIsNotNone(self.b.readonly_answer('qué hora es'))
+        self.assertIs(core.last, last)
 
 
 class Archivos304(unittest.TestCase):
     def test_bat(self):
         b = (ROOT / 'CONECTAR_CLAUDE.bat').read_bytes()
-        self.assertIn(b'\r\n', b); self.assertIn(b'https://claude.ai/install.ps1', b); self.assertIn(b'INSTALAR', b); self.assertIn(b'claude304.py', b)
+        self.assertIn(b'\r\n', b); self.assertIn(b'https://claude.ai/install.ps1', b); self.assertIn(b'choice /c SN', b); self.assertIn(b'call "%CL%"', b); self.assertIn(b'claude304.py', b)
         self.assertNotIn(b'ANTHROPIC_API_KEY', b)
         self.assertIn(b'--desconectar', (ROOT / 'DESCONECTAR_CLAUDE.bat').read_bytes())
     def test_iniciar_conecta_el_agente(self):
         s = (ROOT / 'iniciar.py').read_text(encoding='utf-8'); self.assertIn('responder=responder', s); self.assertIn('bridge.readonly_answer(q)', s)
     def test_version(self):
-        from server import VERSION; self.assertEqual(VERSION, '3.0.4')
+        from server import VERSION; self.assertEqual(VERSION, '3.0.5')
 
 if __name__ == '__main__': unittest.main()
