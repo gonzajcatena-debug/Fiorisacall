@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='3.1.1'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='3.1.2'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MEM='Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.'; AGENTE='Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.';
 MAX_BODY=250000; MAX_CORE_BODY=400000; MAX_TEXT=60000  # 1.14: los lotes importados pueden pesar más que una orden
@@ -401,6 +401,77 @@ def process_usage():
     except Exception:pass
     return out
 
+STATIC=('/','/index.html','/app.js','/learn114.js','/jobs202.js','/agente210.js','/nube213.js','/cap310.js','/style.css','/comandos312.js','/voz312.js','/panel312.js')
+STATIC_TYPES={'index.html':'text/html','style.css':'text/css','app.js':'application/javascript','nube213.js':'application/javascript'}  # el resto son .js
+
+def busy312(bridge):
+    """3.1.2: motivo por el que no conviene reiniciar ahora (importación/examen en curso), o None."""
+    sab=bridge.saber
+    if sab and (getattr(sab,'api_job',None) or sab.importing or sab.exam_running):
+        return 'Hay una importación o un examen en curso. Esperá a que termine (o pausalo) y después reiniciá.'
+    return None
+
+def claude312(bridge):
+    """Estado de la conexión de V.I.E.R.N.E.S. (Claude por la suscripción) con el paso que falta, en criollo."""
+    st=getattr(bridge,'claude312_state',None) or {}
+    try:
+        plan=bridge.router300.claude_plan(); cli=plan.cli() if plan else None; enabled=bool(plan and plan.config().get('enabled') is True)
+    except Exception: plan=None; cli=None; enabled=False
+    if st.get('probando'): paso='probando'; texto='Probando una consulta corta con tu plan de Claude…'
+    elif not cli: paso='instalar'; texto='Falta instalar Claude Code. Tocá «Conectar V.I.E.R.N.E.S.»: se abre una ventana negra que lo instala (oficial y gratis con tu plan).'
+    elif not enabled: paso='sesion'; texto='Claude Code está instalado pero falta iniciar sesión. Tocá «Conectar V.I.E.R.N.E.S.» y seguí los pasos de la ventana negra.'
+    elif st.get('error'): paso='error'; texto=st['error']
+    else: paso='lista'; texto='V.I.E.R.N.E.S. conectada con tu plan de Claude. Elegila en «Responde» o decí «Viernes, …».'
+    return {'paso':paso,'texto':texto,'instalado':bool(cli),'habilitada':enabled,'ultima_prueba':st.get('ultima'),'windows':os.name=='nt'}
+
+def claude312_action(bridge,data):
+    a=data.get('action')
+    if a=='connect':
+        if os.name!='nt': raise Invalid('Solo disponible en la PC con Windows.')
+        bat=ROOT/'CONECTAR_CLAUDE.bat'
+        if not bat.is_file(): raise Invalid('Falta CONECTAR_CLAUDE.bat en la carpeta de Jarvis.')
+        subprocess.Popen(['cmd','/c','start','"Conectar V.I.E.R.N.E.S."','cmd','/c',str(bat)],cwd=str(ROOT),creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        return {'ok':True,'texto':'Se abrió una ventana negra. Seguí sus pasos; cuando diga «quedó conectada», cerrala y tocá «Probar».'}
+    if a=='test':
+        st=bridge.__dict__.setdefault('claude312_state',{})
+        if st.get('probando'): return claude312(bridge)
+        plan=bridge.router300.claude_plan()
+        if not plan or not plan.cli(): raise Invalid('Falta instalar Claude Code: tocá «Conectar V.I.E.R.N.E.S.».')
+        st.update(probando=True,error=None)
+        def run():
+            try:
+                text,_=plan.ask('Respondé solamente con la palabra: LISTO')
+                if plan.config().get('enabled') is not True:
+                    from secure109 import atomic
+                    atomic(plan.marker(),json.dumps({'enabled':True,'cli':plan.cli(),'since':time.strftime('%Y-%m-%d %H:%M')}).encode())
+                st.update(error=None,ultima='ok '+time.strftime('%H:%M'))
+            except Exception as e:
+                st.update(error=(str(e) if e.__class__.__name__=='ProviderError' and str(e) else 'La prueba con Claude falló.')+' Tocá «Conectar V.I.E.R.N.E.S.» para revisar la sesión.',ultima='falló '+time.strftime('%H:%M'))
+            finally: st['probando']=False
+        threading.Thread(target=run,daemon=True).start()
+        return claude312(bridge)
+    raise Invalid('Acción inválida.')
+
+def voz312(bridge):
+    v=getattr(bridge,'voice',None)
+    if v is None:
+        from voz312 import Voice
+        d=getattr(bridge,'data_dir',None); vault=getattr(bridge.store,'vault',None) if isinstance(bridge.store,LocalStore) else None
+        v=bridge.voice=Voice(d,vault)
+    return v
+
+def voz312_action(bridge,data):
+    v=voz312(bridge); a=data.get('action')
+    try:
+        if a=='status': return v.status()
+        if a=='start': return v.start('enroll' if data.get('perfil') is True else 'listen')
+        if a=='stop': return v.stop(str(data.get('sesion','')),save=data.get('guardar') is True)
+        if a=='forget':
+            if data.get('confirm')!='OLVIDAR': raise ValueError('Confirmación necesaria.')
+            return v.forget_profile()
+    except ValueError as e: raise Invalid(str(e)) from None
+    raise Invalid('Acción inválida.')
+
 def make_handler(bridge,password=''):
     failures={}; blocked={}; fail_lock=threading.Lock()
     # 1.14 VIERNES: «Recordar este equipo». Pases de un solo uso (60 s) que solo emite el lanzador autenticado,
@@ -481,11 +552,14 @@ def make_handler(bridge,password=''):
             if self.path.startswith('/entrar?'): return self.enter()
             if not self.authorized(): return
             if self.path=='/core.png': return self.reply(200,(ROOT/'core.png').read_bytes(),'image/png',cache='private, max-age=86400')  # 1.1.1: la imagen (1,9 MB) no se vuelve a descargar en cada recarga
-            if self.path in ('/','/index.html','/app.js','/learn114.js','/jobs202.js','/agente210.js','/nube213.js','/cap310.js','/style.css'):
-                name='index.html' if self.path=='/' else self.path[1:]; typ={'index.html':'text/html','app.js':'application/javascript','learn114.js':'application/javascript','jobs202.js':'application/javascript','nube213.js':'application/javascript','agente210.js':'application/javascript','cap310.js':'application/javascript','style.css':'text/css'}[name]
+            if self.path in STATIC:
+                name='index.html' if self.path=='/' else self.path[1:]; typ=STATIC_TYPES.get(name,'application/javascript')
                 return self.reply(200,(ROOT/name).read_bytes(),typ+'; charset=utf-8')
             if self.path=='/api/status': return self.reply(200,{'version':VERSION,'plan':getattr(bridge.providers,'single_agent',False),'demo':bridge.providers.demo,'ready':bridge.providers.ready() or bridge.core is not None,'chatgpt_connected':bridge.chatgpt_connected(),'provider_ready':bridge.providers.ready(),'route300_status':bridge.router300.statuses(),'model':getattr(bridge.providers,'model',None),'core':bridge.core is not None,'storage':'firestore' if isinstance(bridge.store,CloudStore) else 'sqlite'})
             if self.path=='/api/core': return self.reply(200,{'enabled':bridge.core is not None,**(bridge.core.stats() if bridge.core else {})})
+            if self.path=='/api/claude312': return self.reply(200,claude312(bridge))
+            if self.path=='/api/voz': return self.reply(200,voz312(bridge).status())
+            if self.path=='/api/app312': return self.reply(200,{'escritorio':bool(bridge.shutdown_callback),'ocupado':busy312(bridge),'version':VERSION})
             if self.path=='/api/diagnostic':
                 times=sorted(x['timing']['provider_ms'] for x in bridge.store.recent(30) if x.get('timing') and x.get('source')!='core_local' and x['status']=='done')
                 return self.reply(200,{'model':getattr(bridge.providers,'model',None),'samples':len(times),'p50_ms':times[(len(times)-1)//2] if times else None,'p95_ms':times[max(0,__import__('math').ceil(len(times)*.95)-1)] if times else None,'local':sum(x.get('source')=='core_local' for x in bridge.store.recent(30)),'process':process_usage(),'version':VERSION})
@@ -537,9 +611,22 @@ def make_handler(bridge,password=''):
                 if not re.fullmatch(r'[0-9a-f-]{36}',ident): return self.reply(400,{'error':'ID inválido.'})
                 rec=bridge.store.get(ident); return self.reply(200,rec) if rec else self.reply(404,{'error':'Turno inexistente.'})
             self.reply(404,{'error':'No encontrado.'})
+        def voice_audio(self):
+            # 3.1.2: audio crudo (PCM 16 bits, 16 kHz, mono) del micrófono para la voz LOCAL. Mismo origen, tamaño acotado.
+            origin=self.headers.get('Origin');host=self.headers.get('Host')
+            if self.headers.get_content_type()!='application/octet-stream' or self.headers.get('Sec-Fetch-Site')=='cross-site' or (origin and origin not in ('http://'+host,'https://'+host)): return self.reply(415,{'error':'Origen o formato no permitido.'})
+            try:
+                from voz312 import MAX_CHUNK
+                n=int(self.headers.get('Content-Length','0'))
+                if n<2 or n>MAX_CHUNK: return self.reply(413,{'error':'Audio demasiado grande o vacío.'})
+                sid=parse_qs(urlsplit(self.path).query).get('s',[''])[0]
+                return self.reply(200,voz312(bridge).feed(sid,self.rfile.read(n)))
+            except ValueError as e: return self.reply(400,{'error':str(e)})
+            except Exception: return self.reply(500,{'error':'Error en la voz local.'})
         def do_POST(self):
             if not self.authorized(): return
-            if self.path not in ('/api/chat','/api/presence','/api/clear','/api/reviews','/api/core','/api/shutdown','/api/launch-ticket','/api/device/forget','/api/update/apply','/api/update/revert','/api/provider','/api/route-rating','/api/memory','/api/jobs','/api/agent','/api/cap310'): return self.reply(404,{'error':'No encontrado.'})
+            if self.path.startswith('/api/voz/audio?'): return self.voice_audio()
+            if self.path not in ('/api/chat','/api/presence','/api/clear','/api/reviews','/api/core','/api/shutdown','/api/launch-ticket','/api/device/forget','/api/update/apply','/api/update/revert','/api/provider','/api/route-rating','/api/memory','/api/jobs','/api/agent','/api/cap310','/api/restart','/api/claude312','/api/voz'): return self.reply(404,{'error':'No encontrado.'})
             origin=self.headers.get('Origin');host=self.headers.get('Host');
             if self.headers.get_content_type()!='application/json' or self.headers.get('Sec-Fetch-Site')=='cross-site' or (origin and origin not in ('http://'+host,'https://'+host)): return self.reply(415,{'error':'Origen o formato no permitido.'})
             try:
@@ -547,6 +634,21 @@ def make_handler(bridge,password=''):
                 if n<1 or n>(MAX_CORE_BODY if self.path in ('/api/core','/api/jobs','/api/cap310') else MAX_BODY): return self.reply(413,{'error':'Solicitud demasiado grande o vacía.'})
                 data=json.loads(self.rfile.read(n))
                 if self.path=='/api/cap310': return self.reply(200,cap310_action(bridge,data))
+                if self.path=='/api/claude312': return self.reply(200,claude312_action(bridge,data if isinstance(data,dict) else {}))
+                if self.path=='/api/voz': return self.reply(200,voz312_action(bridge,data if isinstance(data,dict) else {}))
+                if self.path=='/api/restart':
+                    # 3.1.2: «Reiniciar Jarvis» sin reiniciar la PC. Apaga este servidor y vuelve a abrir el icono, que espera el candado.
+                    if not bridge.shutdown_callback or not isinstance(data,dict) or data.get('confirm')!='REINICIAR':raise Invalid('Reiniciar solo funciona en la aplicación de escritorio.')
+                    why=busy312(bridge)
+                    if why:raise Invalid(why)
+                    if not bridge.lock.acquire(blocking=False):raise Invalid('Hay una consulta en curso. Esperá y probá de nuevo.')
+                    try:
+                        from lanzador114 import spawn_launcher
+                        spawn_launcher(['--esperar'])
+                    except Exception:
+                        bridge.lock.release();raise Invalid('No se pudo programar el reinicio. Usá «Apagar» y abrí el icono de nuevo.') from None
+                    self.reply(200,{'ok':True,'message':'Reiniciando. La ventana se vuelve a abrir sola en menos de un minuto.'})
+                    threading.Thread(target=bridge.shutdown_callback,daemon=True).start();return
                 if self.path=='/api/core':
                     if not bridge.core or not isinstance(data,dict):raise Invalid('Memoria cifrada no disponible.')
                     action=data.get('action')

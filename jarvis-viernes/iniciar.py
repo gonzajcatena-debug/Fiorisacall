@@ -16,6 +16,9 @@ def main():
     from lanzador114 import try_lock
     lock=try_lock(data/'servidor.lock')
     if lock is None:raise SystemExit('Cerrá la instancia anterior.')
+    # 3.1.2 VIERNES: el candado deja dicho qué proceso lo tiene, para que el icono pueda conectarse o recuperarlo (nunca reiniciar la PC).
+    from lanzador114 import write_instance,clear_instance
+    write_instance(data,{'pid':os.getpid(),'version':VERSION,'desktop':'--desktop' in sys.argv})
     vault=Vault.windows(data/'key.dpapi');plan=Plan(data,vault)
     for name in ('jarvis','viernes'):Identity.load(data/(name+'.enc'),vault,name)
     if '--logout' in sys.argv:
@@ -61,13 +64,14 @@ def main():
     except OSError:server=ThreadingHTTPServer(('127.0.0.1',0),make_handler(bridge,password))
     bridge.shutdown_callback=server.shutdown
     if desktop:atomic(data/'desktop113.json',json.dumps({'port':server.server_port,'version':VERSION}).encode())
+    write_instance(data,{'pid':os.getpid(),'version':VERSION,'desktop':desktop,'port':server.server_port})
     url=f'http://127.0.0.1:{server.server_port}/';print(VERSION,'SIMULACIÓN explícita' if demo else 'CHATGPT PLAN (sin API paga)',url,flush=True)
     if not demo and not plan.ready():print('Para conectar: cerrar servidor y ejecutar CONECTAR_CHATGPT.bat.')
     if '--no-browser' not in sys.argv:threading.Timer(.3,lambda:webbrowser.open(url)).start()
     try:server.serve_forever()
     except KeyboardInterrupt:pass
     finally:
-        server.server_close();lock.close()
+        server.server_close();clear_instance(data,os.getpid());lock.close()
         if desktop:
             (data/'desktop113.json').unlink(missing_ok=True)
             (data/'desktop113-password.enc').unlink(missing_ok=True)

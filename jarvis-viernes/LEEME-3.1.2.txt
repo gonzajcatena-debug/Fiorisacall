@@ -1,0 +1,16 @@
+JARVIS–VIERNES 3.1.2 — CÓMO PROBARLA EN LA LENOVO
+=================================================
+1. Instalar como siempre: Configuración → Buscar actualización → comprobar el SHA-256 → «Aprobar e instalar».
+2. Arriba tiene que decir VERSIÓN 3.1.2 y aparecer «↻ Reiniciar Jarvis» y «⏻ Apagar Jarvis».
+3. Tocar «↻ Reiniciar Jarvis» → Aceptar. La ventana se cierra y se vuelve a abrir sola (menos de 1 minuto).
+4. Cerrar la ventana con la X y abrir el icono: tiene que entrar directo, sin «Cerrá la instancia anterior».
+5. Abrir «🟠 Conectar V.I.E.R.N.E.S.» → «Conectar V.I.E.R.N.E.S.» → seguir la ventana negra → «Probar».
+6. Tocar «🗣 Modo voz». Si pregunta por el dictado de Chrome, Aceptar (o antes ejecutar INSTALAR_VOZ.bat).
+   Decir: «Jarvis, andá a Job Hunter» → baja hasta Job Hunter.
+   Decir: «Mañana es viernes» → no hace nada.
+   Decir: «Viernes, ¿qué hora es?» → pregunta a V.I.E.R.N.E.S.
+   Decir: «Jarvis, apagá el micrófono».
+7. Opcional: Configuración → tildar «Modo orbe (prueba)» → «Probar modo orbe». Salir con Esc.
+8. Opcional (voz sin Google y perfil de voz): doble clic en INSTALAR_VOZ.bat → S → esperar «LISTO» → «↻ Reiniciar Jarvis».
+   Configuración → «Grabar mi perfil de voz» → leer las 3 frases → «Guardar perfil».
+Si algo falla: foto del aviso a V.I.E.R.N.E.S. Para volver atrás: Configuración → «Volver a la versión anterior».

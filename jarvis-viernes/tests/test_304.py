@@ -263,6 +263,6 @@ class Archivos304(unittest.TestCase):
     def test_iniciar_conecta_el_agente(self):
         s = (ROOT / 'iniciar.py').read_text(encoding='utf-8'); self.assertIn('responder=responder', s); self.assertIn('bridge.readonly_answer(q)', s)
     def test_version(self):
-        from server import VERSION; self.assertEqual(VERSION, '3.1.1')
+        from server import VERSION; self.assertEqual(VERSION, '3.1.2')
 
 if __name__ == '__main__': unittest.main()

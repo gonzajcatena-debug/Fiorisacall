@@ -46,7 +46,7 @@ OFFER_EXT = {'.txt', '.eml', '.html', '.htm', '.md'}
 
 # Checklist de prueba de la 3.0.1 en la Lenovo (el agente recuerda en qué paso quedó Gonza).
 CHECKLIST = [
-    ('c1', 'Título de la ventana y pie dicen J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.1.1'),
+    ('c1', 'Título de la ventana y pie dicen J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.1.2'),
     ('c2', '«hola» responde con la etiqueta «Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · …»'),
     ('c3', 'Con la lectura activada, la voz dice «Jarvis Viernes» sin deletrear'),
     ('c4', '«¿estás aprendiendo y guardando toda la información?» lo contesta la memoria (etiqueta «sobre mí»), no ChatGPT'),
@@ -62,6 +62,12 @@ CHECKLIST = [
     ('c14', '3.0.4: CONECTAR_CLAUDE.bat termina con «V.I.E.R.N.E.S. quedó conectada con tu plan de Claude»'),
     ('c15', '3.0.4: elegir V.I.E.R.N.E.S. arriba, preguntar algo: contesta Claude y la nube dorada se mueve mientras piensa'),
     ('c16', '3.0.4: en el buzón aparece «JV-CORE - RESPUESTAS - …» cuando V.I.E.R.N.E.S. deja preguntas'),
+    ('c17', '3.1.2: «↻ Reiniciar Jarvis» cierra y vuelve a abrir la ventana sola, sin reiniciar la PC'),
+    ('c18', '3.1.2: cerrar la ventana y abrir el icono de nuevo: entra directo, sin «Cerrá la instancia anterior»'),
+    ('c19', '3.1.2: «Conectar V.I.E.R.N.E.S.» → seguir la ventana negra → «Probar» dice «conectada»'),
+    ('c20', '3.1.2: 🗣 Modo voz: «Jarvis, andá a Job Hunter» baja la pantalla hasta Job Hunter'),
+    ('c21', '3.1.2: decir «mañana es viernes» NO hace nada; «Viernes, ¿qué hora es?» pregunta a V.I.E.R.N.E.S.'),
+    ('c22', '3.1.2: en Importar, elegir un archivo EXAMEN avisa y no envía nada'),
 ]
 
 

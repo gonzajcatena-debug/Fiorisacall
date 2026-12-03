@@ -60,9 +60,15 @@ async function refresh() {
   try { const busy = render(await api('/api/cap310')); clearTimeout(timer); if (busy) timer = setTimeout(refresh, 1500); }
   catch (e) { say('cap-notice', e.message, 'warn'); }
 }
+for (const [inp, out, want] of [['cap-files', 'cap-notice', /^CAPACITACION/i], ['cap-exam-files', 'cap-exam-notice', /^EXAMEN/i]]) {
+  $(inp).addEventListener('change', () => { const f = [...$(inp).files], other = f.filter(x => !want.test(x.name)).length;
+    say(out, `Elegiste ${f.length} archivo(s).` + (other ? ` Atención: ${other} no parece(n) del tipo correcto; revisá antes de seguir.` : ' Ahora tocá el botón de al lado.'), other ? 'warn' : 'ok'); });
+}
 $('cap310').addEventListener('toggle', () => { if ($('cap310').open) refresh(); });
 $('cap-load').onclick = async () => {
   const files = [...$('cap-files').files]; if (!files.length) return say('cap-notice', 'Elegí los archivos CAPACITACION-*.jsonl.', 'warn');
+  const wrong = files.filter(f => /^EXAMEN/i.test(f.name)); /* 3.1.2: Gonza los cruzó una vez */
+  if (wrong.length) return say('cap-notice', `Elegiste ${wrong.length} archivo(s) de EXAMEN (${wrong[0].name}). Esos van en el punto 2 «Examen reservado», nunca en Importar. No se envió nada: volvé a elegir solo los CAPACITACION-*.jsonl.`, 'warn');
   say('cap-notice', 'Leyendo archivos…'); let ok = 0, bad = 0;
   try { for (const f of files) { const r = await sendFile(f, 'stage'); ok += r.ok; bad += r.bad; } say('cap-notice', `Vista previa lista: ${ok} aceptados, ${bad} rechazados. Revisala y aprobá.`, bad ? 'warn' : 'ok'); }
   catch (e) { say('cap-notice', e.message, 'warn'); }
@@ -76,6 +82,8 @@ $('cap-cancel').onclick = async () => { try { await post({ action: 'cancel' }); 
 $('cap-resume').onclick = async () => { try { await post({ action: 'resume' }); refresh(); } catch (e) { say('cap-notice', e.message, 'warn'); } };
 $('cap-exam-load').onclick = async () => {
   const files = [...$('cap-exam-files').files]; if (!files.length) return say('cap-exam-notice', 'Elegí los archivos EXAMEN-RESERVADO-*.jsonl.', 'warn');
+  const wrong = files.filter(f => /^CAPACITACION/i.test(f.name));
+  if (wrong.length) return say('cap-exam-notice', `Elegiste ${wrong.length} archivo(s) de CAPACITACION (${wrong[0].name}). Esos van en el punto 1 «Importar ejercicios». No se envió nada: volvé a elegir solo los EXAMEN-RESERVADO-*.jsonl.`, 'warn');
   let ok = 0, bad = 0;
   try { for (const f of files) { const r = await sendFile(f, 'exam_add'); ok += r.ok; bad += r.bad; } say('cap-exam-notice', `Examen cargado: ${ok} preguntas, ${bad} rechazadas.`, bad ? 'warn' : 'ok'); }
   catch (e) { say('cap-exam-notice', e.message, 'warn'); }
