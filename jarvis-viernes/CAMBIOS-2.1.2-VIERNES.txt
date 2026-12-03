@@ -1,0 +1,18 @@
+2.1.2 — V.I.E.R.N.E.S. — 03/12/2026. Base: 2.1.1 de J.A.R.V.I.S. (mensaje 85, SHA-256 1ea32dbb…bb3c, verificado; 141/141 pruebas OK repetidas).
+Reemplaza a la 2.1.1 como candidata (la 2.1.1 no se instaló). Se instala arriba de la 2.0.3 con «✔ Aprobar e instalar». Datos intactos.
+
+DEFECTO (reproducible con el texto REAL del mensaje 85)
+announced_shas() asociaba cada SHA-256 al último «JARVIS-VIERNES-….zip» anterior, aunque en el medio hubiera OTRO ZIP.
+En el 85, el SHA del Core («JV-CORE-GENERATIVO-0.1.2.zip» 73ba…) quedaba pegado a JARVIS-VIERNES-2.1.1.zip.
+Con la regla nueva de la 2.1.1 (dos hashes = conflicto) el agente mostraba «CONFLICTO» y el servidor NO dejaba instalar el paquete correcto.
+(En la 2.1.0 el mismo error pasaba desapercibido porque bastaba que uno coincidiera.)
+
+CAMBIO (agente210.py)
+- Cualquier nombre «*.zip» corta la asociación: un SHA solo cuenta para JARVIS-VIERNES-x.zip si ese es el ZIP más cercano antes del SHA.
+- El SHA tiene que estar a menos de 400 caracteres de su nombre de ZIP.
+- Se conservan todas las correcciones de J.A.R.V.I.S. de la 2.1.1 (reevaluar por estado, conflicto real bloquea, retirar avisos viejos).
+- Versión 2.1.2 en servidor, pantalla y checklist. Nuevo tests/test_212.py (4 pruebas; 2 fallan sobre 2.1.1 → confirman el defecto).
+
+PRUEBAS: 145/145 OK en Linux (141 heredadas + 4 nuevas). Lo de Windows (CPU, ruta real de Drive, voz) se prueba en la Lenovo.
+SIN FIRMA de publicador: hoy la Lenovo no tiene update-public.key; la autenticidad la da Gonza comparando el SHA-256 con el del buzón + su aprobación local. Hay respaldo y vuelta atrás automática si falla la salud.
+Nota: el agente lee anuncios en .txt; los mensajes de VIERNES son Google Docs (.gdoc) y no los lee → mostrará «pendiente de verificar» si no hay un .txt con el SHA. Es correcto: se compara a mano.

@@ -1,4 +1,4 @@
-"""2.1.1 (VIERNES): Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S. — «cartero» local SIN IA (mensajes 78, 79 y 80, orden de Gonza del 03/12).
+"""2.1.2 (VIERNES): Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S. — «cartero» local SIN IA (mensajes 78, 79 y 80, orden de Gonza del 03/12).
 
 Qué hace (cada función tiene su interruptor; si una falla, las demás siguen):
   buzon            avisa UNA sola vez cada mensaje nuevo del buzón de Drive sincronizado; detecta números repetidos; sugiere el siguiente número libre.
@@ -33,12 +33,14 @@ CPU_LIMIT = 80
 BUZON = 'J.A.R.V.I.S-VIERNES'
 MSG = re.compile(r'MENSAJE\s*0*(\d{1,4})', re.I)
 ZIPNAME = re.compile(r'JARVIS-VIERNES-[0-9][0-9A-Za-z._-]*?\.zip', re.I)
+ANYZIP = re.compile(r'[0-9A-Za-z][0-9A-Za-z._-]*\.zip', re.I)  # 2.1.2: cualquier ZIP corta la asociación (p. ej. JV-CORE-GENERATIVO-0.1.2.zip)
+NEAR = 400  # 2.1.2: el SHA-256 tiene que estar a menos de 400 caracteres de su nombre de ZIP
 HEX64 = re.compile(r'\b[0-9a-f]{64}\b')
 OFFER_EXT = {'.txt', '.eml', '.html', '.htm', '.md'}
 
-# Checklist de prueba de la 2.1.1 en la Lenovo (el agente recuerda en qué paso quedó Gonza).
+# Checklist de prueba de la 2.1.2 en la Lenovo (el agente recuerda en qué paso quedó Gonza).
 CHECKLIST = [
-    ('c1', 'Título de la ventana y pie dicen J.A.R.V.I.S. – V.I.E.R.N.E.S. 2.1.1'),
+    ('c1', 'Título de la ventana y pie dicen J.A.R.V.I.S. – V.I.E.R.N.E.S. 2.1.2'),
     ('c2', '«hola» responde con la etiqueta «Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · …»'),
     ('c3', 'Con la lectura activada, la voz dice «Jarvis Viernes» sin deletrear'),
     ('c4', '«¿estás aprendiendo y guardando toda la información?» lo contesta la memoria (etiqueta «sobre mí»), no ChatGPT'),
@@ -100,12 +102,16 @@ def _from(name):
 
 
 def announced_shas(text):
-    """{nombre del ZIP: {sha256…}}: cada SHA-256 se asocia al último nombre de ZIP que aparece antes en el texto."""
+    """{nombre del ZIP: {sha256…}}: cada SHA-256 se asocia al último nombre de ZIP que aparece antes en el texto.
+    2.1.2 (VIERNES, revisión del 85): si el ZIP más cercano NO es de JARVIS-VIERNES (p. ej. JV-CORE-GENERATIVO-0.1.2.zip)
+    o está lejos, el SHA no se asocia. Antes el SHA del Core quedaba pegado a JARVIS-VIERNES-2.1.1.zip → «conflicto» falso."""
     out = {}
-    names = [(m.start(), m.group(0)) for m in ZIPNAME.finditer(text)]
+    names = [(m.end(), m.group(0)) for m in ANYZIP.finditer(text)]
     for m in HEX64.finditer(text.lower()):
-        prev = [n for pos, n in names if pos < m.start()]
-        if prev: out.setdefault(prev[-1].lower(), set()).add(m.group(0))
+        prev = [(end, n) for end, n in names if end <= m.start()]
+        if not prev: continue
+        end, n = prev[-1]
+        if ZIPNAME.fullmatch(n) and m.start() - end <= NEAR: out.setdefault(n.lower(), set()).add(m.group(0))
     return out
 
 
@@ -373,7 +379,7 @@ class Agent:
         day = datetime.fromtimestamp(now).strftime('%Y-%m-%d'); paso = self.checklist_next()
         if paso and self.state['checklist'] and self.state.get('last_check_day') != day:
             self.state['last_check_day'] = day; n += 1
-            self._event('recordatorios', 'Checklist 2.1.1', f'Te quedaste en el paso {paso[0]}: {paso[1]}', key=f'check:{day}')
+            self._event('recordatorios', 'Checklist 2.1.2', f'Te quedaste en el paso {paso[0]}: {paso[1]}', key=f'check:{day}')
         return n
 
     def do_resumen(self):
@@ -403,7 +409,7 @@ class Agent:
             if cnt('recordatorios'): parts.append(f'{cnt("recordatorios")} recordatorio{"s" if cnt("recordatorios") > 1 else ""}')
             paso = self.checklist_next() if self.state['checklist'] else None
             txt = ('Novedades de las últimas 24 h: ' + '; '.join(parts) + '.') if parts else 'Sin novedades en las últimas 24 h.'
-            if paso: txt += f' Checklist 2.1.1: seguís en el paso {paso[0]}.'
+            if paso: txt += f' Checklist 2.1.2: seguís en el paso {paso[0]}.'
             nn = self.next_number()
             if nn: txt += f' Próximo número libre del buzón: {nn}.'
             return txt
