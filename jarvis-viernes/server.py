@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='3.1.4'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='3.1.5'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MEM='Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.'; AGENTE='Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.';
 MAX_BODY=250000; MAX_CORE_BODY=400000; MAX_TEXT=60000  # 1.14: los lotes importados pueden pesar más que una orden
@@ -418,6 +418,8 @@ def reserve_close(bridge):
     sab=bridge.saber
     if not sab: return None
     with sab.lock:
+        if getattr(sab,'closing',False):
+            return 'Jarvis ya se está cerrando o reiniciando. Esperá a que termine.'
         why=busy312(bridge)
         if why: return why
         sab.closing=True
@@ -771,24 +773,32 @@ def make_handler(bridge,password=''):
                             raise Invalid('Usá Aprobar e instalar para confirmar esta actualización.')
                         if not isinstance(bridge.store,LocalStore) or bridge.store.vault is None:
                             raise Invalid('No se pudo acceder a la clave local de aprobación.')
-                        try:staging=up.stage(info,d)
-                        except ValueError as e:raise Invalid(str(e)) from None
-                        plan={'root':str(ROOT),'data':str(d),'staging':str(staging),'backup':str(d/'updates'/('respaldo-'+VERSION+'-'+_dt.now().strftime('%Y%m%d-%H%M%S'))),'version':info['version'],'previous':VERSION}
-                        from aprobacion116 import approve
-                        approve(staging,d,bridge.store.vault,info['version'],info['sha256'])
-                        args=['--aplicar']
                     else:
                         if data.get('confirm')!='VOLVER':raise Invalid('Confirmación necesaria.')
                         last=up.last_result(d)
                         if not last or not last.get('ok') or not last.get('backup') or last.get('version')!=VERSION:raise Invalid('No hay una actualización reciente para deshacer.')
                         plan={'root':str(ROOT),'data':str(d),'backup':last['backup'],'previous':last['previous'],'current':VERSION}
                         args=['--volver']
-                    plan_path=d/'updates'/'plan.json';atomic_write(plan_path,json.dumps(plan).encode())
                     why=reserve_close(bridge)  # 3.1.4: tampoco se instala en medio de una importación o examen
                     if why:raise Invalid(why.replace('reiniciá','actualizá'))
                     if not bridge.lock.acquire(blocking=False):
                         release_close(bridge);raise Invalid('Hay una consulta en curso. Esperá y probá de nuevo.')
-                    up.spawn(args+[str(plan_path)])
+                    try:
+                        if self.path=='/api/update/apply':
+                            try:staging=up.stage(info,d)
+                            except ValueError as e:raise Invalid(str(e)) from None
+                            plan={'root':str(ROOT),'data':str(d),'staging':str(staging),'backup':str(d/'updates'/('respaldo-'+VERSION+'-'+_dt.now().strftime('%Y%m%d-%H%M%S'))),'version':info['version'],'previous':VERSION}
+                            from aprobacion116 import approve
+                            approve(staging,d,bridge.store.vault,info['version'],info['sha256'])
+                            args=['--aplicar']
+                        plan_path=d/'updates'/'plan.json'
+                        atomic_write(plan_path,json.dumps(plan).encode())
+                        up.spawn(args+[str(plan_path)])
+                    except Exception as exc:
+                        bridge.lock.release()
+                        release_close(bridge)
+                        if isinstance(exc,Invalid): raise
+                        raise Invalid('No se pudo preparar o iniciar la actualización. Volvé a intentar.') from None
                     self.reply(200,{'ok':True,'message':'Instalando. Jarvis se va a cerrar y volver a abrir solo (puede tardar hasta 2 minutos en la Lenovo).'})
                     threading.Thread(target=bridge.shutdown_callback,daemon=True).start();return
                 if self.path=='/api/shutdown':

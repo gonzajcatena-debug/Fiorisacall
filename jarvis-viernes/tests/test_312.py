@@ -21,7 +21,7 @@ class Instancia312(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup); self.d = Path(self.tmp.name)
 
     def test_archivo_de_instancia(self):
-        L.write_instance(self.d, {'pid': 4242, 'version': '3.1.4'}); self.assertEqual(L.instance_info(self.d)['pid'], 4242)
+        L.write_instance(self.d, {'pid': 4242, 'version': '3.1.5'}); self.assertEqual(L.instance_info(self.d)['pid'], 4242)
         L.clear_instance(self.d, 1); self.assertIsNotNone(L.instance_info(self.d))  # otro pid: no lo borra
         L.clear_instance(self.d, 4242); self.assertIsNone(L.instance_info(self.d))
         (self.d / L.INSTANCE_FILE).write_text('{roto'); self.assertIsNone(L.instance_info(self.d))
@@ -82,7 +82,7 @@ class Instancia312(unittest.TestCase):
     def test_abre_el_que_ya_corre(self):
         orig = (L.active, L.start_server); L.active = lambda *a, **k: ('http://127.0.0.1:1/', 'pw')
         L.start_server = lambda *a: self.fail('no debe arrancar otro servidor')
-        try: self.assertEqual(L.open_or_start(self.d, None, '3.1.4', None), ('http://127.0.0.1:1/', 'pw'))
+        try: self.assertEqual(L.open_or_start(self.d, None, '3.1.5', None), ('http://127.0.0.1:1/', 'pw'))
         finally: L.active, L.start_server = orig
 
     def test_timeout_mas_largo_y_textos(self):
@@ -113,11 +113,11 @@ class Http312(unittest.TestCase):
         except HTTPError as e: return e.code, json.loads(e.read())
 
     def test_version_y_archivos(self):
-        self.assertEqual(VERSION, '3.1.4')
+        self.assertEqual(VERSION, '3.1.5')
         for f in ('comandos312.js', 'voz312.js', 'panel312.js'):
             s, js = self.call('/' + f); self.assertEqual(s, 200); self.assertTrue(js)
         s, html = self.call('/'); html = html.decode()
-        for x in ('VERSIÓN 3.1.4', '/comandos312.js', '/voz312.js', '/panel312.js', 'id="app312-restart"', 'id="voz312"', 'id="claude312-connect"', 'id="orbe312-allow"'):
+        for x in ('VERSIÓN 3.1.5', '/comandos312.js', '/voz312.js', '/panel312.js', 'id="app312-restart"', 'id="voz312"', 'id="claude312-connect"', 'id="orbe312-allow"'):
             self.assertIn(x, html)
         self.assertNotIn('checked', html[html.index('id="orbe312-allow"') - 40:html.index('id="orbe312-allow"') + 40])  # modo orbe apagado por defecto
 
@@ -174,6 +174,63 @@ class Http312(unittest.TestCase):
                 if not getattr(sab, 'api_job', None): break
                 time.sleep(.01)
             release_close(self.b)
+
+    def _revert_ready(self):
+        import actualizador114 as up
+        from server import VERSION as V
+        orig = (up.last_result, up.spawn); self.addCleanup(lambda: (setattr(up, 'last_result', orig[0]), setattr(up, 'spawn', orig[1])))
+        up.last_result = lambda d: {'ok': True, 'backup': str(self.p / 'respaldo'), 'previous': '3.1.5', 'version': V}
+        spawned = []; up.spawn = spawned.append
+        return up, spawned
+
+    def test_315_doble_cierre_el_segundo_se_rechaza_sin_soltar_el_primero(self):
+        from server import cap310_action, Invalid
+        self.b.saber.stage_add(CAP, 'CAPACITACION-PRUEBA-1.jsonl')
+        up, spawned = self._revert_ready(); done = threading.Event(); self.b.shutdown_callback = done.set
+        orig = L.spawn_launcher; L.spawn_launcher = lambda a: None
+        try: s, x = self.call('/api/restart', {'confirm': 'REINICIAR'})
+        finally: L.spawn_launcher = orig
+        self.assertEqual(s, 200); self.assertTrue(self.b.saber.closing)
+        for path, conf in (('/api/shutdown', 'APAGAR'), ('/api/restart', 'REINICIAR'), ('/api/update/revert', 'VOLVER')):
+            s, x = self.call(path, {'confirm': conf}); self.assertEqual(s, 400, path); self.assertIn('ya se está cerrando', x['error'])
+            self.assertTrue(self.b.saber.closing, path)  # el segundo pedido NO libera la reserva del primero
+        self.assertEqual(spawned, []); self.assertFalse((self.p / 'updates' / 'plan.json').exists())
+        with self.assertRaises(Invalid): cap310_action(self.b, {'action': 'approve', 'confirm': 'IMPORTAR'})  # capacitación sigue bloqueada
+        self.assertFalse(self.b.saber.importing)
+
+    def test_315_apagar_primero_y_despues_reiniciar(self):
+        done = threading.Event(); self.b.shutdown_callback = done.set
+        s, x = self.call('/api/shutdown', {'confirm': 'APAGAR'}); self.assertEqual(s, 200)
+        s, x = self.call('/api/restart', {'confirm': 'REINICIAR'}); self.assertEqual(s, 400); self.assertIn('ya se está cerrando', x['error'])
+        self.assertTrue(self.b.saber.closing)
+
+    def test_315_actualizacion_rechazada_no_escribe_plan(self):
+        up, spawned = self._revert_ready(); self.b.shutdown_callback = threading.Event().set
+        self.b.saber.importing = True
+        s, x = self.call('/api/update/revert', {'confirm': 'VOLVER'}); self.assertEqual(s, 400); self.assertIn('importación', x['error'])
+        self.b.saber.importing = False
+        self.assertFalse((self.p / 'updates' / 'plan.json').exists()); self.assertEqual(spawned, [])
+        self.assertFalse(getattr(self.b.saber, 'closing', False))
+
+    def test_315_falla_al_lanzar_libera_todo_y_se_puede_reintentar(self):
+        up, spawned = self._revert_ready(); done = threading.Event(); self.b.shutdown_callback = done.set
+        def boom(args): raise OSError('no se pudo')
+        up.spawn = boom
+        s, x = self.call('/api/update/revert', {'confirm': 'VOLVER'}); self.assertEqual(s, 400); self.assertIn('No se pudo preparar o iniciar', x['error'])
+        self.assertFalse(self.b.saber.closing); self.assertTrue(self.b.lock.acquire(blocking=False)); self.b.lock.release(); self.assertFalse(done.is_set())
+        from server import cap310_action
+        self.b.saber.stage_add(CAP, 'CAPACITACION-PRUEBA-1.jsonl'); cap310_action(self.b, {'action': 'cancel'})  # la capacitación vuelve a admitirse
+        up.spawn = spawned.append
+        s, x = self.call('/api/update/revert', {'confirm': 'VOLVER'}); self.assertEqual(s, 200); self.assertEqual(len(spawned), 1); self.assertTrue(done.wait(3))
+        self.assertTrue((self.p / 'updates' / 'plan.json').exists())
+
+    def test_315_dos_cierres_simultaneos_gana_uno(self):
+        from server import reserve_close, release_close
+        for _ in range(60):
+            res = []; go = threading.Barrier(2)
+            def close(): go.wait(); res.append(reserve_close(self.b) is None)
+            ts = [threading.Thread(target=close) for _ in range(2)]; [t.start() for t in ts]; [t.join() for t in ts]
+            self.assertEqual(sorted(res), [False, True]); release_close(self.b)
 
     def test_apagar_tambien_espera_importacion(self):
         done = threading.Event(); self.b.shutdown_callback = done.set; self.b.saber.importing = True
