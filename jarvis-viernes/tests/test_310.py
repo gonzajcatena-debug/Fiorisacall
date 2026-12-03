@@ -1,4 +1,4 @@
-"""3.1.0: capacitación (saber310.py): vista previa, aprobación, importación reanudable, recuperación prudente y examen reservado."""
+"""3.1.1: capacitación (saber310.py): vista previa, aprobación, importación reanudable, recuperación prudente y examen reservado."""
 import json, os, sys, tempfile, threading, time, unittest, uuid
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -172,8 +172,9 @@ class Bridge310(unittest.TestCase):
         r = self.b.start({'question': '¿Cuál es la capital de Mongolia?', 'id': str(uuid.uuid4()), 'target': 'jarvis', 'collaborate': False, 'local_only': True})
         self.assertIn('Ulán Bator', r['answer']); self.assertEqual(r['origin'], MEM + ' · capacitación (conocimientos_generales)'); self.assertEqual(self.plan.calls, [])
 
-    def test_buzon_solo_lectura_usa_capacitacion(self):
-        a = self.b.readonly_answer('capital de Mongolia'); self.assertIn('Ulán Bator', a[0]); self.assertIn('capacitación', a[1])
+    def test_examen_local_usa_capacitacion_buzon_no(self):
+        self.assertIsNone(self.b.readonly_answer('capital de Mongolia'))
+        a = self.b.readonly_answer('capital de Mongolia', include_training=True); self.assertIn('Ulán Bator', a[0]); self.assertIn('capacitación', a[1])
         self.assertIn('solo lectura', self.b.readonly_answer('recordá que la capital de Mongolia es X')[1])
 
 
@@ -217,7 +218,7 @@ class Http310(unittest.TestCase):
         s, js = self.call('/cap310.js'); self.assertEqual(s, 200); self.assertIn(b'/api/cap310', js)
         html = (ROOT / 'index.html').read_text(encoding='utf-8')
         for i in ('cap310', 'cap-files', 'cap-confirm', 'cap-exam-files', 'cap-results', 'src="/cap310.js"'): self.assertIn(i, html)
-        self.assertEqual(VERSION, '3.1.0')
+        self.assertEqual(VERSION, '3.1.1')
 
 
 if __name__ == '__main__': unittest.main()

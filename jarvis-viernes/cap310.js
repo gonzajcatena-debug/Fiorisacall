@@ -51,6 +51,7 @@ function render(s) {
     if (x.preguntas_del_examen_en_memoria) d.append(el('p', `Atención: ${x.preguntas_del_examen_en_memoria} preguntas del examen estaban en la memoria.`, 'warn'));
     r.append(d);
   });
+  if (s.error_operacion) { say('cap-notice', s.error_operacion, 'warn'); say('cap-exam-notice', s.error_operacion, 'warn'); }
   return s.importando || s.examen_en_curso;
 }
 

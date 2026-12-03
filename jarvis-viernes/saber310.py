@@ -78,13 +78,8 @@ def covered(q, item_q):
     y la pregunta tiene que cubrir al menos el 60 % de las del ejercicio."""
     a, b = content(q), content(item_q)
     if not a or not b: return False
-    if parametric(q) or parametric(item_q): return a == b      # ejercicios con datos: mismas palabras en el mismo orden
-    pool = list(b)
-    for w in a:                                                 # cada palabra de la pregunta usa una del ejercicio (multiconjunto)
-        k = next((i for i, x in enumerate(pool) if same_word(w, x)), None)
-        if k is None: return False
-        pool.pop(k)
-    return len(b) - len(pool) >= 0.6 * len(b)
+    # Prefer abstention to guessing from prefixes, missing qualifiers or reversed wording.
+    return a == b
 
 
 def check_record(x, uso):
@@ -123,21 +118,37 @@ def parse_lines(text, uso, name=''):
         if len(line.encode('utf-8')) > MAX_LINE: bad.append((k, 'renglón demasiado largo')); continue
         try: ok.append(check_record(json.loads(line), uso))
         except (ValueError, TypeError) as e: bad.append((k, str(e) or 'JSON inválido'))
+    if uso == 'capacitacion' and any('EXAMEN' in reason for _, reason in bad):
+        return [], bad + [(0, 'Tanda rechazada: contiene registros de examen')]
     return ok, bad
 
 
 def grade(expected, accepted, answer):
-    """Corrección del examen: igualdad normalizada, número igual o respuesta aceptable contenida."""
+    """Conservative scoring: no substring, unit or operator loss; numeric-only equivalence."""
+    from decimal import Decimal, InvalidOperation
+    import unicodedata
     if answer is None: return 'abstencion'
-    raw = answer.split(' — ')[0].strip(); first = norm(raw)
+    if not isinstance(answer, str): return 'error'
+    raw = answer.split(' — ', 1)[0].strip()
+    def canonical(value):
+        value = unicodedata.normalize('NFC', value.strip())
+        # Case/accent folding only for ordinary prose, not code or symbols.
+        if re.fullmatch(r'[\w ]+', value) and not any(c.isdigit() or c == '_' for c in value):
+            return norm(value)
+        return value
+    def numeric(value):
+        # Explicit locale: comma decimal; dot decimal unless grouped before comma.
+        m = re.fullmatch(r'(\$?)(-?(?:\d+(?:[.,]\d+)?|\d{1,3}(?:\.\d{3})+,\d+))', value.strip())
+        if not m: return None
+        n = m.group(2)
+        if ',' in n: n = n.replace('.', '').replace(',', '.')
+        try: return m.group(1), Decimal(n)
+        except InvalidOperation: return None
     for e in [expected] + list(accepted or []):
-        ne = norm(e)
-        if not ne:                      # respuestas que son solo signos: «==», «//», «[]»
-            if e.strip() and e.strip() == raw: return 'acierto'
-            continue
-        if first == ne or (len(ne) >= 4 and re.search(r'(?:^| )' + re.escape(ne) + r'(?: |$)', first)): return 'acierto'
-        ea, fa = re.findall(r'-?\d+(?:[.,]\d+)*', e), re.findall(r'-?\d+(?:[.,]\d+)*', answer.split(' — ')[0])
-        if ea and fa and len(ea) == len(fa) and all(abs(float(a.replace('.', '').replace(',', '.')) - float(b.replace('.', '').replace(',', '.'))) < 1e-9 for a, b in zip(ea, fa)): return 'acierto'
+        if not isinstance(e, str) or not e.strip(): continue
+        if canonical(raw) == canonical(e): return 'acierto'
+        ea, fa = numeric(e), numeric(raw)
+        if ea is not None and fa is not None and ea == fa: return 'acierto'
     return 'error'
 
 
@@ -174,8 +185,9 @@ class Saber:
         with self.lock:
             if not self.items or not isinstance(q, str) or not q.strip(): return None
             n = norm(q)
-            for i in self.exact.get(n, ()):   # misma pregunta sin acentos ni signos, pero con los mismos números, operadores y comillas
-                if self._same_data(q, self.items[i]['pregunta']): return self.items[i]
+            exact = [self.items[i] for i in self.exact.get(n, ()) if self._same_data(q, self.items[i]['pregunta'])]
+            if exact:
+                return exact[0] if len({x['respuesta'] for x in exact}) == 1 else None
             if '\n' in q.strip(): return None     # código o tablas: solo coincidencia exacta
             v = self._query(q)
             if not v: return None
@@ -192,7 +204,9 @@ class Saber:
 
     @staticmethod
     def _same_data(q, item_q):
-        return nums(q) == nums(item_q) and quoted(q) == quoted(item_q) and symbols(q) == symbols(item_q)
+        return (nums(q) == nums(item_q) and quoted(q) == quoted(item_q) and symbols(q) == symbols(item_q)
+                and re.findall(r'[^\w\s¿?¡!.,:;]', q) == re.findall(r'[^\w\s¿?¡!.,:;]', item_q)
+                and re.findall(r'\d+[.,]\d+', q) == re.findall(r'\d+[.,]\d+', item_q))
 
     def answer(self, q):
         x = self.find(q)
@@ -209,7 +223,7 @@ class Saber:
 
     def stage_add(self, text, name=''):
         with self.lock:
-            if self.importing: raise ValueError('Hay una importación en curso.')
+            if self.importing or self.exam_running: raise ValueError('Hay una importación o examen en curso.')
             ok, bad = parse_lines(text if isinstance(text, str) else '', 'capacitacion', name)
             st = self.stage or {'records': {}, 'errors': [], 'files': [], 'done': [], 'approved': False, 'include_pending': False}
             if st.get('approved'): raise ValueError('Ya aprobaste esta tanda: esperá que termine o cancelala.')
@@ -234,16 +248,20 @@ class Saber:
 
     def approve(self, confirm, include_pending=False):
         with self.lock:
+            if self.importing or self.exam_running: raise ValueError('Hay una importación o examen en curso.')
+            if self.stage and self.stage.get('approved'): raise ValueError('La tanda ya está aprobada; usá Retomar.')
             if confirm != 'IMPORTAR': raise ValueError('Para aprobar escribí IMPORTAR.')
             if not self.stage or not self.stage['records']: raise ValueError('No hay ejercicios en la vista previa.')
-            if len(self.items) + len(self.stage['records']) > MAX_ITEMS: raise ValueError('La memoria de capacitación llegaría al máximo.')
+            if len(set(self.items) | set(self.stage['records'])) > MAX_ITEMS: raise ValueError('La memoria de capacitación llegaría al máximo.')
             self.stage['approved'] = True; self.stage['include_pending'] = bool(include_pending); self._save_stage()
         return self.resume()
 
     def resume(self, sleep=0.0):
         """Importa por tandas; guarda el avance después de cada una. Se puede llamar de nuevo si se cortó."""
         with self.lock:
+            if self.exam_running: raise ValueError('Hay un examen en curso.')
             if not self.stage or not self.stage.get('approved') or self.importing: return self.progress()
+            if len(set(self.items) | set(self.stage['records'])) > MAX_ITEMS: raise ValueError('La memoria de capacitación llegaría al máximo.')
             self.importing = True
         try:
             while True:
@@ -264,13 +282,13 @@ class Saber:
 
     def cancel(self):
         with self.lock:
-            if self.importing: raise ValueError('Hay una importación en curso.')
+            if self.importing or self.exam_running: raise ValueError('Hay una importación o examen en curso.')
             self.stage = None; self._save_stage(); return self.progress()
 
     def remove_all(self, confirm):
         with self.lock:
             if confirm != 'BORRAR': raise ValueError('Para borrar la capacitación escribí BORRAR.')
-            if self.importing: raise ValueError('Hay una importación en curso.')
+            if self.importing or self.exam_running: raise ValueError('Hay una importación o examen en curso.')
             self.items = {}; atomic(self.path, self.vault.seal(canon({}), AAD).encode()); self._index(); return self.progress()
 
     def progress(self):
@@ -278,10 +296,10 @@ class Saber:
             by = Counter(x['materia'] for x in self.items.values())
             st = self.stage
             return {'ejercicios': len(self.items), 'por_materia': dict(by), 'verificados': sum(1 for x in self.items.values() if x.get('verificado')),
-                    'importando': self.importing, 'tanda_pendiente': bool(st), 'tanda_aprobada': bool(st and st.get('approved')),
+                    'importando': self.importing or getattr(self, 'api_job', None) == 'import', 'error_operacion': getattr(self, 'api_error', None), 'tanda_pendiente': bool(st), 'tanda_aprobada': bool(st and st.get('approved')),
                     'avance': [len(st['done']), sum(1 for r in st['records'].values() if r['verificado'] or st['include_pending'])] if st and st.get('approved') else None,
                     'ultima_importacion': getattr(self, 'last_import', None), 'examenes': self.exams[-10:],
-                    'examen_cargado': len(self.exam_stage), 'examen_en_curso': self.exam_running}
+                    'examen_cargado': len(self.exam_stage), 'examen_en_curso': self.exam_running or ({'etiqueta': 'iniciando', 'hechas': 0, 'total': len(self.exam_stage)} if getattr(self, 'api_job', None) == 'exam' else None)}
 
     # ---------- examen reservado (solo RAM) ----------
     def exam_add(self, text, name=''):
@@ -289,9 +307,13 @@ class Saber:
             if self.exam_running: raise ValueError('Hay un examen en curso.')
             ok, bad = parse_lines(text if isinstance(text, str) else '', 'examen', name)
             ids = {r['id'] for r in self.exam_stage}
-            self.exam_stage += [r for r in ok if r['id'] not in ids]
-            if len(self.exam_stage) > MAX_STAGE: self.exam_stage = []; raise ValueError('Examen demasiado grande.')
-            return {'aceptados': len(ok), 'rechazados': len(bad), 'cargadas': len(self.exam_stage), 'errores': [f'renglón {k}: {m}' for k, m in bad[:10]]}
+            unique = []
+            for r in ok:
+                if r['id'] in ids: bad.append((0, 'ID de examen duplicado')); continue
+                ids.add(r['id']); unique.append(r)
+            if len(self.exam_stage) + len(unique) > MAX_STAGE: raise ValueError('Examen demasiado grande.')
+            self.exam_stage += unique
+            return {'aceptados': len(unique), 'rechazados': len(bad), 'cargadas': len(self.exam_stage), 'errores': [f'renglón {k}: {m}' for k, m in bad[:10]]}
 
     def exam_clear(self):
         with self.lock:

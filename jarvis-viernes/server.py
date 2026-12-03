@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='3.1.0'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='3.1.1'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MEM='Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.'; AGENTE='Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.';
 MAX_BODY=250000; MAX_CORE_BODY=400000; MAX_TEXT=60000  # 1.14: los lotes importados pueden pesar más que una orden
@@ -129,34 +129,49 @@ def validate(data):
     return q.strip(),target,collab,ident
 
 def cap310_action(bridge,data):
-    """3.1.0: capacitación. Importar y examinar corren en segundo plano; el estado se consulta con GET /api/cap310."""
+    """Reserve background operations atomically; expose a failure without storing exam contents."""
     sab=bridge.saber
     if not sab or not isinstance(data,dict): raise Invalid('Memoria cifrada no disponible.')
     a=data.get('action'); text=data.get('text'); name=str(data.get('name') or '')[:120]
     try:
-        if a=='stage': return sab.stage_add(text,name)
-        if a=='preview': return sab.preview()
-        if a=='cancel': return sab.cancel()
-        if a=='remove': return sab.remove_all(data.get('confirm'))
-        if a=='exam_add': return sab.exam_add(text,name)
-        if a=='exam_clear': sab.exam_clear(); return {'ok':True}
-        if a in ('approve','resume'):
-            if a=='approve':
-                with sab.lock:
+        with sab.lock:
+            if a=='preview': return sab.preview()
+            if getattr(sab,'api_job',None) or sab.importing or sab.exam_running:
+                raise ValueError('Hay una importación o examen en curso.')
+            def launch(kind, work):
+                sab.api_job=kind; sab.api_error=None
+                def runner():
+                    try: work()
+                    except Exception:
+                        with sab.lock: sab.api_error='La operación no terminó. Revisá el estado antes de reintentar.'
+                    finally:
+                        with sab.lock: sab.api_job=None
+                try: threading.Thread(target=runner,daemon=True).start()
+                except Exception:
+                    sab.api_job=None; raise
+            if a=='stage': return sab.stage_add(text,name)
+            if a=='cancel': return sab.cancel()
+            if a=='remove': return sab.remove_all(data.get('confirm'))
+            if a=='exam_add': return sab.exam_add(text,name)
+            if a=='exam_clear': sab.exam_clear(); return {'ok':True}
+            if a in ('approve','resume'):
+                if a=='approve':
                     if data.get('confirm')!='IMPORTAR': raise ValueError('Para aprobar escribí IMPORTAR.')
                     if not sab.stage or not sab.stage['records']: raise ValueError('No hay ejercicios en la vista previa.')
+                    if sab.stage.get('approved'): raise ValueError('La tanda ya está aprobada; usá Retomar.')
+                    from saber310 import MAX_ITEMS
+                    if len(set(sab.items) | set(sab.stage['records'])) > MAX_ITEMS: raise ValueError('La memoria de capacitación llegaría al máximo.')
                     sab.stage['approved']=True; sab.stage['include_pending']=data.get('include_pending') is True; sab._save_stage()
-            threading.Thread(target=sab.resume,daemon=True).start(); return {'ok':True,'importando':True}
-        if a=='exam_run':
-            label=data.get('label')
-            if label not in ('antes','despues','control'): raise ValueError('Etiqueta inválida.')
-            if not sab.exam_stage: raise ValueError('Primero cargá los archivos del examen reservado.')
-            def responder(q):
-                r=bridge.readonly_answer(q); return r[0] if r else None
-            def run():
-                try: sab.exam_run(label,responder)
-                except ValueError: pass
-            threading.Thread(target=run,daemon=True).start(); return {'ok':True,'examen':label}
+                elif not sab.stage or not sab.stage.get('approved'): raise ValueError('No hay tanda aprobada para retomar.')
+                launch('import',sab.resume); return {'ok':True,'importando':True}
+            if a=='exam_run':
+                label=data.get('label')
+                if label not in ('antes','despues','control'): raise ValueError('Etiqueta inválida.')
+                if sab.stage and sab.stage.get('approved'): raise ValueError('Terminá o cancelá la importación primero.')
+                if not sab.exam_stage: raise ValueError('Primero cargá los archivos del examen reservado.')
+                def responder(q):
+                    r=bridge.readonly_answer(q, include_training=True); return r[0] if r else None
+                launch('exam',lambda: sab.exam_run(label,responder)); return {'ok':True,'examen':label}
     except ValueError as e: raise Invalid(str(e)) from None
     raise Invalid('Acción inválida.')
 
@@ -228,7 +243,7 @@ class Bridge:
                  '(no guardo datos sensibles y lo que cambia, como precios o clima, vence solo); 2) lo que me pedís con «recordá que …» queda como dato tuyo; '
                  '3) lo que me enseñás con «Enseñar» o con los lotes de J.A.R.V.I.S. y V.I.E.R.N.E.S. Todo queda cifrado en esta PC. '
                  'Si algo no querés que quede, tocá «no guardar esto» o decime «no guardes esto».')
-    def readonly_answer(self,q):
+    def readonly_answer(self,q, include_training=False):
         """3.0.5: respuesta SOLO de lectura para las preguntas que V.I.E.R.N.E.S. deja en el buzón (agente, función jvcore).
         No enseña, no recuerda, no olvida, no confirma ni cancela propuestas, no abre paneles y no toca la propuesta pendiente de Gonza."""
         from core114 import norm,YES,NO,REMEMBER,WHEN_SAY,FORGET,TEACH_PANEL
@@ -242,7 +257,7 @@ class Bridge:
         tool = run(q)
         if tool:
             return tool[0], MEM+' · herramienta local'
-        if self.saber:  # 3.1.0: ejercicios de capacitación aprobados por Gonza (contenido de maestros, no datos privados)
+        if self.saber and include_training:  # local exam only; import permission is not permission to export
             hit = self.saber.answer(q)
             if hit:
                 return hit[0], MEM+' · capacitación ('+hit[1]['materia']+')'
