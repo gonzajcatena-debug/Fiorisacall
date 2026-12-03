@@ -1,0 +1,21 @@
+J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.0.0 | CANDIDATA PRIVADA — NO INSTALAR AÚN
+03/12/2026 — Base: 2.1.3 (entrega de V.I.E.R.N.E.S.).
+
+ESTADO REAL
+• Primera inferencia del modelo Qwen2.5-1.5B-Instruct en Colab T4 registrada anteriormente (0.1.2). Se detectó error factual UPS; el examen real de diez preguntas y la calidad siguen pendientes. No es un modelo entrenado desde cero.
+• 3.0.0 añade selección automática/manual, una conversación, indicadores azules/grises y valoraciones. Los módulos y datos anteriores se conservan; el modo anterior sigue disponible. No incluye pesos ni modifica el perfil local, credenciales, memoria cifrada o versiones respaldadas.
+• ChatGPT: reutiliza el conector heredado y su autorización existente; no se verificó contra un servicio real en esta sesión. La compatibilidad y autorización actual del conector deben auditarse; no se extraen ni comparten tokens.
+• V.I.E.R.N.E.S.: API de Anthropic implementada como opción futura, deshabilitada de fábrica, sin claves, sin cargos ni llamadas realizadas. El chat comercial y su suscripción no equivalen a una API gratuita. La cola manual anterior continúa disponible.
+• Modelo propio: memoria aprobada primero; generación opcional con pesos locales ya descargados o mediante un buzón PRIVADO cifrado con Fernet para Colab. Ambos desactivados por defecto. Enlace probado con archivos locales y modelo falso; sincronización Drive/Colab y modelo real a través de la app todavía no probados. No hay servidor público, túnel, descargas automáticas ni dependencias nuevas obligatorias. El nombre técnico no figura como marca visible.
+• Estado «configurado» no significa inferencia exitosa. «Procesando» indica trabajo iniciado. «Conectado · disponible» exige una respuesta correcta a nivel de transporte en esta sesión, no que sus datos sean correctos. Memoria local no equivale a generación. Un error no causa reenvío ni reintentos automáticos.
+• Automático: memoria primero; luego tipo de consulta y disponibilidad, con preferencia inicial no científica. Si al menos dos modelos tienen tres valoraciones humanas cada uno en una categoría, compara tasas de utilidad suavizadas y latencia como desempate; no es benchmark ni medición objetiva. Solo manda la consulta actual al proveedor; no comparte historial entre proveedores. Modo anterior conserva el flujo histórico y colaborativo.
+• Solo memoria: bloquea las consultas a modelos (incluso al generativo). El modo automático no llama a Anthropic salvo autorización explícita adicional.
+• Se conserva la nube neuronal 2.1.3, cuya CPU real en la Lenovo queda por medir. No se instala el modelo local en esa PC por defecto.
+
+NO INSTALAR NI SUBIR AL BUZÓN HASTA DOBLE AUDITORÍA Y AUTORIZACIÓN.
+El ZIP candidato se verifica con el actualizador existente, sin firma de editor. Antes de una futura prueba, cerrar app, hacer respaldo cifrado y confirmar el SHA-256 del ZIP exacto. La versión 2.1.2 instalada puede recibirlo directamente porque el paquete incluye la base 2.1.3. El perfil personal que ya existe en la instalación se conserva: PERFIL-GONZA.json se excluye deliberadamente del paquete de actualización, no se borra del equipo. En una instalación limpia no se precarga ese perfil.
+
+PRUEBAS (ninguna llama proveedores reales)
+python -m unittest discover -s tests -v
+python tests/browser_300.py (requiere Chromium y Playwright, no para instalar la app).
+Ver RESULTADOS-3.0.0.txt; la revisión final no implica aprobación de Windows ni de servicios externos.

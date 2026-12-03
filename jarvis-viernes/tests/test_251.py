@@ -28,7 +28,7 @@ class Nube250(unittest.TestCase):
         self.assertIn('rot: Math.random() * TAU', self.js); self.assertIn('t: Math.random() * 10', self.js)
 
     def test_mas_fluida(self):
-        self.assertIn('activo ? 33 : 50);', self.js)
+        self.assertIn('activo ? INTERVALO_ACTIVO : INTERVALO_REPOSO);', self.js)
         self.assertIn('Math.exp(-dt * 2.2)', self.js)
 
 if __name__ == '__main__': unittest.main()

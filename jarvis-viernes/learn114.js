@@ -1,5 +1,5 @@
 'use strict';
-// 1.14 VIERNES: aprendizaje visible, lotes de maestros, crecimiento de Core, actualizador y «Olvidar este equipo».
+// 1.14 VIERNES: aprendizaje visible, lotes de maestros, crecimiento de J.A.R.V.I.S. – V.I.E.R.N.E.S., actualizador y «Olvidar este equipo».
 (() => {
 const $ = x => document.getElementById(x);
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
@@ -28,10 +28,10 @@ document.addEventListener('click', e => {
 async function refreshStats() {
   try {
     const c = await api('/api/core');
-    if (!c.enabled) { $('core-stats').textContent = 'Core cifrado no disponible en esta sesión.'; return; }
+    if (!c.enabled) { $('core-stats').textContent = 'J.A.R.V.I.S. – V.I.E.R.N.E.S. cifrado no disponible en esta sesión.'; return; }
     let saved = 0; try { saved = (await api('/api/memory/saved')).saved_answers || 0; } catch { }  // 2.1.0: el contador muestra las dos memorias (mensaje 75)
     $('core-summary').textContent = `${c.intents} intenciones · ${c.examples} ejemplos · ${c.facts} datos que guardaste · ${saved} respuestas guardadas de ChatGPT`;
-    $('core-stats').textContent = `Core: ${c.intents} intenciones · ${c.examples} ejemplos · ${c.negatives} correcciones · ${c.facts} datos recordados · ${c.unknown} preguntas pendientes de enseñar`;
+    $('core-stats').textContent = `J.A.R.V.I.S. – V.I.E.R.N.E.S.: ${c.intents} intenciones · ${c.examples} ejemplos · ${c.negatives} correcciones · ${c.facts} datos recordados · ${c.unknown} preguntas pendientes de enseñar`;
     const ex = c.exams || [];
     $('exam-stats').textContent = ex.length ? 'Exámenes: ' + ex.slice(-5).map(x => `${when(x.time)} ${pct(x.accuracy)} (${x.correct}/${x.total}, ${x.false_positives} falsos positivos)`).join(' → ') : 'Exámenes: todavía ninguno. Importá el currículo de J.A.R.V.I.S. y tomá el examen.';
   } catch (e) { $('core-stats').textContent = e.message; }
@@ -46,7 +46,7 @@ async function refreshCatalog() {
   try {
     const c = await api('/api/core/catalog');
     const u = $('unknown-list'); u.replaceChildren();
-    if (!c.unknown.length) u.append(el('p', 'Nada pendiente: todo lo que preguntaste lo supo responder Core o fue a ChatGPT con tu permiso.', 'hint'));
+    if (!c.unknown.length) u.append(el('p', 'Nada pendiente: todo lo que preguntaste lo supo responder J.A.R.V.I.S. – V.I.E.R.N.E.S. o fue a ChatGPT con tu permiso.', 'hint'));
     for (const x of c.unknown.slice(0, 12)) {
       const row = el('div', undefined, 'row'); row.append(el('span', x.text));
       const t = el('button', 'Enseñar esta'); t.type = 'button'; t.onclick = () => { $('teach-examples').value = x.text; $('teach-label').focus(); say('teach-notice', 'Poné una intención, más formas de decirlo y la respuesta.', ''); };
@@ -54,7 +54,7 @@ async function refreshCatalog() {
       row.append(t, d); u.append(row);
     }
     const k = $('catalog'); k.replaceChildren();
-    if (!c.intents.length && !c.facts.length) k.append(el('p', 'Core está vacío. Enseñale algo o importá un lote.', 'hint'));
+    if (!c.intents.length && !c.facts.length) k.append(el('p', 'J.A.R.V.I.S. – V.I.E.R.N.E.S. está vacío. Enseñale algo o importá un lote.', 'hint'));
     for (const x of c.intents) {
       const row = el('div', undefined, 'row'); row.append(el('b', x.label), el('span', ` ${x.examples} ejemplos${x.negatives ? ' · ' + x.negatives + ' correcciones' : ''} · ${x.sources.join(', ')} — ${x.answer}`));
       const f = el('button', 'Olvidar'); f.type = 'button'; f.onclick = async () => { if (!confirm(`¿Olvidar la intención «${x.label}»? Se puede deshacer.`)) return; try { await post('/api/core', { action: 'forget_intent', label: x.key, confirm: 'OLVIDAR' }); say('teach-notice', `Olvidé «${x.label}».`, 'ok'); refreshAll(); } catch (e) { say('teach-notice', e.message, 'err'); } };
@@ -72,17 +72,17 @@ $('teach').onclick = async () => {
   const examples = $('teach-examples').value.split(/\n/).map(s => s.trim()).filter(Boolean);
   const body = { action: 'teach', label: $('teach-label').value.trim(), answer: $('teach-answer').value.trim(), examples, source: $('teach-source').value, confirm: 'APRENDER' };
   if (!body.label || !body.answer || !examples.length) { say('teach-notice', 'Falta completar: intención, al menos un ejemplo y la respuesta.', 'err'); return; }
-  if (examples.length < 3) say('teach-notice', 'Consejo: con 3 o más formas de decirlo, Core reconoce mejor frases nuevas.', '');
+  if (examples.length < 3) say('teach-notice', 'Consejo: con 3 o más formas de decirlo, J.A.R.V.I.S. – V.I.E.R.N.E.S. reconoce mejor frases nuevas.', '');
   if (!confirm(`¿Aprobar «${body.label}» con ${examples.length} ejemplo(s)?`)) { say('teach-notice', 'No se guardó nada (cancelado).', 'err'); return; }
   try {
     const s = await post('/api/core', body);
-    say('teach-notice', `✔ Lote aprendido. Core: ${s.intents} intenciones · ${s.examples} ejemplos.`, 'ok');
+    say('teach-notice', `✔ Lote aprendido. J.A.R.V.I.S. – V.I.E.R.N.E.S.: ${s.intents} intenciones · ${s.examples} ejemplos.`, 'ok');
     $('teach-label').value = ''; $('teach-examples').value = ''; $('teach-answer').value = ''; refreshAll();
   } catch (e) { say('teach-notice', '✖ No se guardó: ' + e.message, 'err'); }
 };
 $('undo-learn').onclick = async () => {
   if (!confirm('¿Deshacer el último aprendizaje (lote, importación, corrección o dato)?')) return;
-  try { const s = await post('/api/core', { action: 'rollback', confirm: 'DESHACER' }); say('teach-notice', `Deshecho. Core: ${s.intents} intenciones · ${s.examples} ejemplos.`, 'ok'); refreshAll(); }
+  try { const s = await post('/api/core', { action: 'rollback', confirm: 'DESHACER' }); say('teach-notice', `Deshecho. J.A.R.V.I.S. – V.I.E.R.N.E.S.: ${s.intents} intenciones · ${s.examples} ejemplos.`, 'ok'); refreshAll(); }
   catch (e) { say('teach-notice', e.message, 'err'); }
 };
 
@@ -91,7 +91,7 @@ $('exam-run').onclick = async () => {
   say('exam-notice', 'Tomando examen…', '');
   try {
     const r = await post('/api/core', { action: 'exam', name: $('exam-choice').value });
-    if (!r.total) { say('exam-notice', 'Core todavía no tiene las intenciones de este examen. Importá primero el lote correspondiente.', 'err'); return; }
+    if (!r.total) { say('exam-notice', 'J.A.R.V.I.S. – V.I.E.R.N.E.S. todavía no tiene las intenciones de este examen. Importá primero el lote correspondiente.', 'err'); return; }
     say('exam-notice', `Examen «${r.name}» (lo escribió ${r.author.toUpperCase()}, frases reservadas para el examen): ${r.correct}/${r.total} = ${pct(r.accuracy)} · falsos positivos ${r.false_positives}/${r.negatives} · ${r.ms_per_question} ms por pregunta` + (r.missing_intents.length ? ` · sin enseñar: ${r.missing_intents.join(', ')}` : '') + (r.misses.length ? ` · no reconoció: ${r.misses.map(m => '«' + m.q + '»').join(', ')}` : ''), 'ok');
     refreshStats();
   } catch (e) { say('exam-notice', e.message, 'err'); }
@@ -136,7 +136,7 @@ $('import-approve').onclick = async () => {
   if (!batches.length) { say('import-notice', 'No hay ejemplos seleccionados.', 'err'); return; }
   const n = batches.reduce((a, b) => a + b.examples.length, 0);
   if (!confirm(`¿Aprender ${batches.length} intención(es) con ${n} ejemplos? Un solo «Deshacer» lo revierte.`)) return;
-  try { const s = await post('/api/core', { action: 'import', batches, confirm: 'APRENDER' }); resetImport(); say('import-notice', `✔ Importado. Core: ${s.intents} intenciones · ${s.examples} ejemplos. Ahora probá «Tomar examen».`, 'ok'); refreshAll(); }
+  try { const s = await post('/api/core', { action: 'import', batches, confirm: 'APRENDER' }); resetImport(); say('import-notice', `✔ Importado. J.A.R.V.I.S. – V.I.E.R.N.E.S.: ${s.intents} intenciones · ${s.examples} ejemplos. Ahora probá «Tomar examen».`, 'ok'); refreshAll(); }
   catch (e) { say('import-notice', '✖ ' + e.message, 'err'); }
 };
 async function bundled() {
@@ -194,7 +194,7 @@ async function toggleChatGPT() {
   try {
     const st = await api('/api/status'); if (st.demo || !st.provider_ready) { $('notice').textContent = 'ChatGPT no está autorizado: ejecutá CONECTAR_CHATGPT.bat.'; return; }
     const r = await post('/api/provider', { connected: !st.chatgpt_connected });
-    $('status').textContent = r.connected ? 'CHATGPT CONECTADO · tocá para desconectar' : 'SOLO MEMORIA DE J.A.R.V.I.S. – V.I.E.R.N.E.S. · tocá para conectar ChatGPT';
+    $('status').textContent = r.connected ? 'CHATGPT AUTORIZADO · tocá para desconectar' : 'SOLO MEMORIA DE J.A.R.V.I.S. – V.I.E.R.N.E.S. · tocá para conectar ChatGPT';
     $('status').classList.toggle('local', !r.connected);
     $('notice').textContent = r.connected ? 'ChatGPT conectado: si la Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. no sabe, consulta a ChatGPT y guarda la respuesta.' : 'ChatGPT desconectado: responde solo la Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. (rápido, sin gastar cuota). Ideal para entrenarla.';
   } catch (e) { $('notice').textContent = e.message; }

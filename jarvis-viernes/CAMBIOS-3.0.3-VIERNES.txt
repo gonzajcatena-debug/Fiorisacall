@@ -1,0 +1,10 @@
+JARVIS-VIERNES 3.0.3 (autora: V.I.E.R.N.E.S.) — sobre la 3.0.2-R2 del mensaje 108 (SHA 4ea76d26…), pedido de Gonza del 03/12
+
+Cambio Z (corrección menor de dictado), según el versionado del mensaje 109. Solo cambia el dictado; lo demás de la 3.0.2-R2 queda igual.
+1. Silencio: termina y envía solo tras 10 s sin voz (antes 6 s). Una pausa más corta no corta.
+2. Sin tope de 2 minutos: se puede dictar todo lo que haga falta (por ejemplo, una hora). Se quitó el corte forzado a los 2 min + 5 s.
+3. Reanudación más robusta: si el navegador corta la escucha, se reanuda sin reiniciar la cuenta de los 10 s. El aviso "no-speech" del navegador (que llega a los ~5–8 s de silencio) ya no corta el dictado antes de tiempo. Freno: si se corta más de 6 veces en 10 s, termina.
+4. El botón "■ Terminar dictado" corta en el acto y envía, igual que antes.
+5. Límite de texto por orden: de 4.000 a 60.000 caracteres (servidor, cuadro de texto y dictado); el cuerpo máximo pasa de 20 KB a 250 KB. Si se llega al límite, termina y envía.
+Pruebas: unittest 203, 202 OK, 1 omitida (CV privado); nueva: tests/test_303.py. Ajustados test_302 (10 s), test_bridge (límite 60.000) y browser_302_dictado (8,5 s sigue escuchando aunque llegue "no-speech"; a los 10,5 s termina). Esa última prueba necesita Playwright para Python, que no está en mi entorno: no la corrí. La cubrí con una prueba equivalente en Node + Chromium y micrófono SIMULADO: pausa de 4 s, sigue; corte del navegador, se reanuda sin perder texto; "no-speech" a los 5 s, sigue; a los 8 s no envió; a los 11 s envió el texto completo; el botón envió al instante.
+NO probado: micrófono real en la Lenovo.

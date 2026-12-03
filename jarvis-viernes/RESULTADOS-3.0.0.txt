@@ -1,0 +1,10 @@
+CANDIDATA PRIVADA 3.0.0 — RESULTADOS Y LÍMITES
+Base 2.1.3 verificada SHA-256: 0c312e59897030ba229f047f1816ba408227c449437be31912ec84cfd2180c31
+Modelo generativo 0.1.2 original SHA-256: 73ba819c56f0c34d530aa027ab0d2c493b027d2af9b5660ad9d63923f2921252
+Base original: 150 pruebas OK.
+Regresión inicial con router: 168 pruebas OK (150 previas + 18 nuevas).
+Pruebas específicas nuevas, incluyendo buzón Colab: 23 OK (18 router + 5 buzón con archivos locales cifrados). Todas las llamadas de modelos son dobles de prueba.
+Prototipo generativo original: 44 pruebas OK, sin descarga ni inferencia real en esta sesión.
+Chromium: 1024x540 y 390x844, selector, indicador de procesamiento en dos clientes, valoración y rechazo de proveedor sin autorización; sin desbordamiento horizontal ni errores JS. HTTP local de prueba vía puente. No se probó voz física, GPU, sincronización Drive o servicio comercial real.
+No se instaló nada en Windows, no se subió nada a Drive, no se enviaron consultas a modelos comerciales ni se generaron nuevos cargos. No se ha firmado el paquete. No autorizado para instalar todavía.
+Auditorías Gemini/Grok y posterior revisión cruzada pendientes.

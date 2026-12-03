@@ -1,0 +1,1 @@
+Revisión JARVIS ORBES FLUIDEZ sobre 3.0.1 de VIERNES. Cadencia 50/25 ms; enlace por eventos y pausa inmediata; colaboración visual separada del estado real del proveedor. 7 comprobaciones focalizadas y browser_300 con dobles OK. Regresión completa y browser_301_orbes de este último ajuste sin conclusión registrada. NO INSTALAR hasta doble OK y validación. Sin firma.

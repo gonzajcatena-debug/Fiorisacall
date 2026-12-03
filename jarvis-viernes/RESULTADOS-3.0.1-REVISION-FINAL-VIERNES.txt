@@ -1,0 +1,12 @@
+REVISIÓN FINAL V.I.E.R.N.E.S. de CANDIDATA-REVISION-JARVIS-3.0.1-ORBES-FLUIDEZ.zip — 03/12/2026 (Linux, Chromium headless)
+EJECUTADO:
+1. SHA-256 del ZIP = 08efcf98e1561f654a263809e68be17e459a8f09d214d55159d234e674359078 (coincide con mensaje 102).
+2. Manifiesto: 160 archivos, 0 hashes distintos, 0 archivos de más o de menos.
+3. Diff contra mi entrega d7fdb7c4: nube213.js (intervalos 50/25 ms, enlace 25 ms por eventos, pausa inmediata, colaboración por data-collaboration), app.js (marca/limpia data-collaboration con el flujo legacy), tests. Sin cambios en servidor, credenciales, pagos, memoria ni perfil.
+4. node --check nube213.js y app.js: OK.
+5. unittest completo: 198 pruebas, 197 OK, 1 omitida (CV privado), 0 fallidas.
+6. tests/browser_301_orbes.py (1024x540 y 390x844): OK, incluida pausa inmediata con enlace activo y reanudación.
+7. tests/browser_300.py: OK (selector, dos clientes, valoración, rechazo de proveedor no autorizado, sin errores JS).
+8. Prueba extra: con las dos nubes en reposo, data-collaboration=true -> enlace 0,994; false -> enlace 0 y núcleos en su lugar; sin errores JS.
+NO PROBADO: FPS/CPU en la Lenovo, proveedores reales, firma. Simulaciones = estados de clases/atributos, no conexiones reales.
+Defectos encontrados: ninguno. Cambios visuales: ninguno.

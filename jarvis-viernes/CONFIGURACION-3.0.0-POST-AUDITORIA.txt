@@ -1,0 +1,30 @@
+NO EJECUTAR AHORA. Protocolo candidato para después de la auditoría y aprobación.
+
+COLAB / MODO GENERATIVO PROPIO SIN TÚNEL PÚBLICO
+Se necesita el notebook 0.1.2 con `backend` ya cargado y la misma cuenta privada de Drive, con sincronización de escritorio en Windows. No se publica nada en el buzón de coordinación. Crear manualmente una carpeta privada dedicada (sin compartirla), por ejemplo JV-300-ENLACE-PRIVADO. Nunca usar una carpeta compartida con otras personas o agentes. La sincronización de Drive es un requisito externo: todavía no se probó en los dos equipos.
+1) Generar una clave Fernet nueva desde Python (cryptography):
+   python -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())"
+   No compartirla por chat, con auditoras, en Drive, ni guardarla en el ZIP. Es un secreto; ingresarla localmente en ambos entornos. Si se filtra, dejar de usar esa carpeta, limpiar y generar otra clave.
+2) En el notebook cargado, subir únicamente el archivo colab300.py desde el ZIP aprobado, comprobar su SHA según el manifiesto y luego ejecutar manualmente:
+   from google.colab import drive
+   drive.mount('/content/drive')
+   import getpass
+   from colab300 import serve
+   carpeta = '/content/drive/MyDrive/JV-300-ENLACE-PRIVADO'
+   clave = getpass.getpass('Clave privada: ').strip().encode()
+   serve(carpeta, clave, backend.generate, max_seconds=1800)
+   Es una celda activa hasta 30 minutos (o hasta detenerla); no existe garantía de disponibilidad gratuita de Colab. No hay descarga automática ni túnel. El modelo recibe consultas de hasta 2.000 caracteres y no guarda nuevas lecciones automáticamente. Solo usar preguntas ficticias al principio.
+3) En Windows, en una sesión local que se use para iniciar el programa, establecer JV_ENABLE_COLAB=SI, JV_COLAB_DIR apuntando a la ruta sincronizada exacta y JV_COLAB_KEY a la clave introducida sin eco. NO usar setx ni poner la clave en .bat, archivo de texto, Drive o prompt. Ejemplo PowerShell después de aprobar:
+   $env:JV_ENABLE_COLAB='SI'
+   $env:JV_COLAB_DIR='G:\Mi unidad\JV-300-ENLACE-PRIVADO'  # ajustar la ruta real
+   $s=Read-Host 'Clave privada' -AsSecureString
+   $env:JV_COLAB_KEY=[System.Net.NetworkCredential]::new('', $s).Password
+   # ejecutar desde la carpeta de la aplicación con la instancia anterior cerrada
+   python iniciar.py --desktop
+   # al terminar, cerrar la sesión y eliminar las variables de entorno
+4) En la app elegir J.A.R.V.I.S. – V.I.E.R.N.E.S., enviar pregunta ficticia desconocida por la memoria. Comprobar solicitud cifrada, respuesta de modelo real, tiempo de ida/vuelta, interrupción del notebook, clave inválida, historial sin exposición, reinicio, desconexión y ausencia de reenvío. Detener celda al finalizar. No usar datos sensibles hasta validar carpeta, cifrado, borrado y sincronización.
+El buzón cifra y autentica mensajes, usa ID único por consulta y sesión del worker, descarta mensajes caducos y no vuelve a intentar. La limpieza de archivos es de mejor esfuerzo: pueden quedar archivos cifrados en Drive, papelera o historial de versiones, no se garantiza borrado total. La clave debe protegerse. Un modelo que responda no garantiza verdad. La prueba real es pendiente.
+
+MODELO LOCAL (opcional; no recomendado en la Lenovo sin medir recursos): dependencias torch/transformers instaladas manualmente, carpeta existente con config.json y safetensors, JV_ENABLE_LOCAL_GENERATION=SI y JV_LOCAL_MODEL_DIR=ruta. El worker no descarga pesos y se ejecuta con tiempo límite. No se necesitan estos paquetes para la app normal.
+
+ANTHROPIC: DESHABILITADA. NO CONFIGURAR NI COMPRAR CRÉDITOS SIN ORDEN NUEVA. Código preparado para clave/modelo de Messages API, con JV_ALLOW_PAID_ANTHROPIC=SI, ANTHROPIC_API_KEY y ANTHROPIC_MODEL. Límite de una tentativa por día UTC, 600 tokens de salida. El modo automático requiere además JV_ALLOW_PAID_AUTO=SI. Ninguna de estas variables viene activada. Un límite de llamadas no equivale a una garantía de costo. Validar facturación y método oficial antes de decidir. No extraer cookies/tokens de la web comercial. La cola manual anterior es alternativa sin integración directa.
