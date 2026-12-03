@@ -1,0 +1,8 @@
+J.A.R.V.I.S. – V.I.E.R.N.E.S. 2.1.3 — guía corta para Gonza (guía vigente)
+Trae la «nube neuronal» en lugar del círculo. Instalar SOLO después del OK de J.A.R.V.I.S. y tu orden.
+1. La app tiene que decir 2.1.2. Descargá JARVIS-VIERNES-2.1.3.zip del Drive a Descargas (no lo abras).
+2. «Configuración de dispositivos y destinatario» → «Buscar actualización». Compará el SHA-256 con el del mensaje 93 del buzón. Si no es igual, NO sigas.
+3. «✔ Aprobar e instalar». Esperá hasta 2 minutos. Si dice «no pasó la prueba de salud», volvió sola a la 2.1.2: avisá.
+4. Si la pantalla sigue vieja, Ctrl + F5.
+PROBAR: arriba, la nube celeste respira. Hacé una pregunta que vaya a ChatGPT: mientras espera, cambia de forma al azar sin cortes. Al responder vuelve a la esfera.
+Si la Lenovo se pone lenta: «Configuración…» → «Animación: pausada». Avisá y la aliviano más.

@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='2.1.2'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='2.1.3'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MEM='Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.'; AGENTE='Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.';
 MAX_BODY=20000; MAX_CORE_BODY=400000; MAX_TEXT=4000  # 1.14: los lotes importados pueden pesar más que una orden
@@ -396,8 +396,8 @@ def make_handler(bridge,password=''):
             if self.path.startswith('/entrar?'): return self.enter()
             if not self.authorized(): return
             if self.path=='/core.png': return self.reply(200,(ROOT/'core.png').read_bytes(),'image/png',cache='private, max-age=86400')  # 1.1.1: la imagen (1,9 MB) no se vuelve a descargar en cada recarga
-            if self.path in ('/','/index.html','/app.js','/learn114.js','/jobs202.js','/agente210.js','/style.css'):
-                name='index.html' if self.path=='/' else self.path[1:]; typ={'index.html':'text/html','app.js':'application/javascript','learn114.js':'application/javascript','jobs202.js':'application/javascript','agente210.js':'application/javascript','style.css':'text/css'}[name]
+            if self.path in ('/','/index.html','/app.js','/learn114.js','/jobs202.js','/agente210.js','/nube213.js','/style.css'):
+                name='index.html' if self.path=='/' else self.path[1:]; typ={'index.html':'text/html','app.js':'application/javascript','learn114.js':'application/javascript','jobs202.js':'application/javascript','nube213.js':'application/javascript','agente210.js':'application/javascript','style.css':'text/css'}[name]
                 return self.reply(200,(ROOT/name).read_bytes(),typ+'; charset=utf-8')
             if self.path=='/api/status': return self.reply(200,{'version':VERSION,'plan':getattr(bridge.providers,'single_agent',False),'demo':bridge.providers.demo,'ready':bridge.providers.ready() or bridge.core is not None,'chatgpt_connected':bridge.chatgpt_connected(),'provider_ready':bridge.providers.ready(),'model':getattr(bridge.providers,'model',None),'core':bridge.core is not None,'storage':'firestore' if isinstance(bridge.store,CloudStore) else 'sqlite'})
             if self.path=='/api/core': return self.reply(200,{'enabled':bridge.core is not None,**(bridge.core.stats() if bridge.core else {})})
