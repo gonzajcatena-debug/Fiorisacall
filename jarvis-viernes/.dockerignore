@@ -1,8 +1,0 @@
-__pycache__/
-*.sqlite3
-.env*
-*.zip
-*.png
-tests/
-README.md
-INICIAR_WINDOWS.bat
