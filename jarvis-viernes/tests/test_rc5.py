@@ -26,7 +26,7 @@ class Rc5(unittest.TestCase):
 
     def test_memory_first_autosave_survives_restart(self):
         r = self.ask('¿cuál es la capital de Mongolia?'); self.assertEqual(r['origin'], 'ChatGPT'); self.assertTrue(r['memory_save']['saved'])
-        r2 = self.ask('cual es la capital de mongolia'); self.assertTrue(r2['origin'].startswith('Memoria de Jarvis · guardado de ChatGPT')); self.assertEqual(len(self.plan.calls), 1)
+        r2 = self.ask('cual es la capital de mongolia'); self.assertTrue(r2['origin'].startswith('Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · guardado de ChatGPT')); self.assertEqual(len(self.plan.calls), 1)
         b2 = Bridge(LocalStore(self.p / 'historial.sqlite3', self.v), self.plan)  # reinicio
         r3 = b2.start({'question': '¿Cuál es la capital de Mongolia?', 'id': str(uuid.uuid4()), 'target': 'jarvis', 'collaborate': False})
         self.assertIn('guardado de ChatGPT', r3['origin']); self.assertEqual(len(self.plan.calls), 1)
@@ -71,8 +71,8 @@ class Rc5(unittest.TestCase):
         c.teach_many(CURRICULO, 'APRENDER')
         self.assertEqual(len(c.data['intents']['hola']['examples']), 3)
         self.assertEqual(self.ask('hola')['answer'], 'Hola gonza, como estas?')
-        self.assertEqual(self.ask('hola')['origin'], 'Memoria de Jarvis · enseñado por vos')
-        self.assertEqual(self.ask('qué onda')['origin'], 'Memoria de Jarvis · lote de J.A.R.V.I.S.')
+        self.assertEqual(self.ask('hola')['origin'], 'Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · enseñado por vos')
+        self.assertEqual(self.ask('qué onda')['origin'], 'Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · lote de J.A.R.V.I.S.')
 
     def test_ram_measured(self):
         from server import process_usage

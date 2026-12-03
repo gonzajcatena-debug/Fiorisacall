@@ -60,7 +60,7 @@ class JobHunterFlow(unittest.TestCase):
         self.assertNotEqual([f for f in b['campos'] if f['key'] == 'pretension'][0]['value'], 'a convenir')  # editado pero no aprobado: no se aprende
         self.j.approve(a['id'], self.j.view(a['id'])['huella'])
         c = self.new(empresa='Tercera', url='https://tercera.com/job')
-        f = [f for f in c['campos'] if f['key'] == 'pretension'][0]; self.assertEqual(f['value'], 'a convenir'); self.assertIn('Memoria de Jarvis', f['origen'])
+        f = [f for f in c['campos'] if f['key'] == 'pretension'][0]; self.assertEqual(f['value'], 'a convenir'); self.assertIn('Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.', f['origen'])
         self.assertEqual(self.new()['id'], a['id'])  # misma URL: no duplica
         self.assertTrue(self.j.data['aprendido'])
 

@@ -29,7 +29,8 @@ async function refreshStats() {
   try {
     const c = await api('/api/core');
     if (!c.enabled) { $('core-stats').textContent = 'Core cifrado no disponible en esta sesión.'; return; }
-    $('core-summary').textContent = `${c.intents} intenciones · ${c.examples} ejemplos · ${c.facts} datos en memoria`;
+    let saved = 0; try { saved = (await api('/api/memory/saved')).saved_answers || 0; } catch { }  // 2.1.0: el contador muestra las dos memorias (mensaje 75)
+    $('core-summary').textContent = `${c.intents} intenciones · ${c.examples} ejemplos · ${c.facts} datos que guardaste · ${saved} respuestas guardadas de ChatGPT`;
     $('core-stats').textContent = `Core: ${c.intents} intenciones · ${c.examples} ejemplos · ${c.negatives} correcciones · ${c.facts} datos recordados · ${c.unknown} preguntas pendientes de enseñar`;
     const ex = c.exams || [];
     $('exam-stats').textContent = ex.length ? 'Exámenes: ' + ex.slice(-5).map(x => `${when(x.time)} ${pct(x.accuracy)} (${x.correct}/${x.total}, ${x.false_positives} falsos positivos)`).join(' → ') : 'Exámenes: todavía ninguno. Importá el currículo de J.A.R.V.I.S. y tomá el examen.';
@@ -149,7 +150,7 @@ async function bundled() {
 // ---------- recordar / olvidar este equipo ----------
 async function device() { try { const d = await api('/api/device'); $('device-status').textContent = d.remembered ? 'Este equipo está recordado: el icono entra sin código.' : 'Este equipo no está recordado: el icono pide el código temporal.'; $('forget-device').disabled = !d.remembered; } catch { $('device-status').textContent = ''; } }
 $('forget-device').onclick = async () => {
-  if (!confirm('¿Olvidar este equipo? La próxima vez que abras Jarvis se pedirá el código temporal. Esta ventana puede pedirlo ahora mismo.')) return;
+  if (!confirm('¿Olvidar este equipo? La próxima vez que abras J.A.R.V.I.S. – V.I.E.R.N.E.S. se pedirá el código temporal. Esta ventana puede pedirlo ahora mismo.')) return;
   try { const r = await post('/api/device/forget', { confirm: 'OLVIDAR' }); $('device-status').textContent = r.message; $('forget-device').disabled = true; } catch (e) { $('device-status').textContent = e.message; }
 };
 
@@ -193,9 +194,9 @@ async function toggleChatGPT() {
   try {
     const st = await api('/api/status'); if (st.demo || !st.provider_ready) { $('notice').textContent = 'ChatGPT no está autorizado: ejecutá CONECTAR_CHATGPT.bat.'; return; }
     const r = await post('/api/provider', { connected: !st.chatgpt_connected });
-    $('status').textContent = r.connected ? 'CHATGPT CONECTADO · tocá para desconectar' : 'SOLO MEMORIA DE JARVIS · tocá para conectar ChatGPT';
+    $('status').textContent = r.connected ? 'CHATGPT CONECTADO · tocá para desconectar' : 'SOLO MEMORIA DE J.A.R.V.I.S. – V.I.E.R.N.E.S. · tocá para conectar ChatGPT';
     $('status').classList.toggle('local', !r.connected);
-    $('notice').textContent = r.connected ? 'ChatGPT conectado: si la Memoria de Jarvis no sabe, consulta a ChatGPT y guarda la respuesta.' : 'ChatGPT desconectado: responde solo la Memoria de Jarvis (rápido, sin gastar cuota). Ideal para entrenarla.';
+    $('notice').textContent = r.connected ? 'ChatGPT conectado: si la Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. no sabe, consulta a ChatGPT y guarda la respuesta.' : 'ChatGPT desconectado: responde solo la Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. (rápido, sin gastar cuota). Ideal para entrenarla.';
   } catch (e) { $('notice').textContent = e.message; }
 }
 $('status').addEventListener('click', toggleChatGPT);
@@ -205,7 +206,7 @@ document.addEventListener('click', async e => {
   const f = e.target.closest('.forget-saved'), a = e.target.closest('.ask-again'); if (!f && !a) return;
   const key = (f || a).dataset.key;
   try { await post('/api/memory', { action: 'forget_saved', key }); } catch (err) { $('notice').textContent = err.message; return; }
-  if (f) { f.replaceWith(el('small', '✖ Borrada de la Memoria de Jarvis', 'saved-note')); return; }
+  if (f) { f.replaceWith(el('small', '✖ Borrada de la Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.', 'saved-note')); return; }
   $('question').value = a.dataset.q; $('notice').textContent = 'Borré la respuesta guardada; consultando de nuevo…'; $('form').requestSubmit();
 });
 // ---------- rc5: actualización automática desde la carpeta ACTUALIZACIONES de Drive ----------

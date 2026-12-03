@@ -1,0 +1,33 @@
+2.1.0 — VIERNES — 03/12/2026. Base: 2.0.3 (instalada en la Lenovo). Orden de Gonza: «con todo esto que hablamos y lo que hablaste con Jarvis, programalo» (mensajes 75, 78, 79 y 80).
+Se instala arriba de la 2.0.3 con «✔ Aprobar e instalar». Tus datos, la memoria, el perfil y las postulaciones no se tocan.
+NO incluye (queda para otra actualización, pedido de Gonza): cambiar el nombre de la carpeta ni el archivo con la versión instalada.
+
+1. AGENTE DE J.A.R.V.I.S. – V.I.E.R.N.E.S. (agente210.py + agente210.js) — niveles 1 y 2 de la escalera de autonomía
+   Es un «cartero» SIN IA: revisa cada 10 minutos mientras la app está abierta (y con «Revisar ahora»). Solo lee y avisa:
+   nunca ejecuta lo que lee, nunca instala, nunca envía nada, no escribe en Drive. Cada función tiene su interruptor.
+   - Buzón: avisa UNA vez cada mensaje nuevo; la primera vez solo dice «Conocí el buzón: N mensajes» (no avisa los viejos);
+     espera a que Drive termine de sincronizar; avisa números de mensaje repetidos; sugiere el próximo número libre.
+   - Actualizaciones: detecta un ZIP nuevo y compara su SHA-256 con el que anunció el buzón → «coincide» / «sin anuncio» / «NO COINCIDE».
+     Si NO COINCIDE, el servidor tampoco lo deja instalar. Instalar sigue siendo el clic de Gonza.
+   - Índice por versión: borrador de la entrada (versión, ZIP, SHA-256, «Resultado en la Lenovo: pendiente») con botón «Copiar».
+   - Ofertas: lee las alertas que Gonza guarde como .txt en una carpeta OFERTAS (dentro del buzón o en el Escritorio), las ordena por
+     compatibilidad con Job Hunter y deja «Analizar en Job Hunter». No entra a sitios web. Postularse sigue siendo decisión de Gonza.
+   - Lentitud: si la CPU pasa el 80 % en dos lecturas seguidas, anota los 5 programas que más consumen (Windows; 7 días; un aviso por hora).
+   - Recordatorios: propios (texto + fecha y hora), postulaciones que esperan aprobación hace más de 3 días y el paso del checklist en que quedaste.
+   - Resumen diario + «¿qué hay de nuevo?» en la conversación (lo contesta el Agente, sin ChatGPT).
+   - Reintentos 1, 5 y 15 min; después «BLOQUEADO: motivo» y se recupera solo cuando vuelve a andar. Si una función no tiene con qué
+     trabajar (por ejemplo, no hay carpeta OFERTAS) queda «en espera», sin contar como error. Estado cifrado (agente210.enc).
+   - Checklist de prueba de la 2.1.0 dentro del panel (13 pasos con casillas).
+2. NOMBRE (pedido de Gonza): en pantalla «J.A.R.V.I.S. – V.I.E.R.N.E.S.» (título de la ventana, encabezado, núcleo, etiquetas
+   «Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · …», «Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.», pie). En VOZ dice «Jarvis Viernes», sin deletrear.
+3. OBSERVACIONES DEL MENSAJE 75
+   a) «¿Estás aprendiendo y guardando…?», «¿tenés memoria?»: ahora contesta la propia memoria (etiqueta «sobre mí») con cómo funciona
+      de verdad. Las preguntas sobre el asistente ya no se auto-guardan desde ChatGPT. (Si quedó guardada la respuesta vieja, ya no se usa.)
+   b) Contador: «N datos que guardaste · M respuestas guardadas de ChatGPT» (antes solo mostraba los datos y parecía 0).
+   c) El «listo» que Gonza no escribió: «audio: AMBOS» era el destino de la VOZ, no el micrófono (corrijo lo que dije en el 75).
+      La etiqueta ahora dice «voz en: AMBOS». Además, un dictado de UNA sola palabra ya no se envía solo: queda escrito para revisar.
+4. Pruebas: 137 automatizadas OK (115 de la 2.0.3 + 22 nuevas en tests/test_210.py). Prueba de pantalla en Chromium sin errores.
+   Lo que depende de Windows (lectura de CPU y programas, carpeta de Drive real, voz) se prueba en la Lenovo con el checklist.
+5. Ideas del registro de 100: hechas 16 (recordatorios) y 40 (novedades en la app); a medias 17 (pendientes), 18 (rutina de la mañana:
+   resumen diario), 48 (VIERNES por el buzón: lo lee y avisa), 100 (informe: resumen diario); mejoran 26 (voz), 44 (monitor de salud),
+   82 (reintentar) y 83 (estado sin conexión).

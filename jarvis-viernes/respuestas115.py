@@ -1,4 +1,4 @@
-"""rc5 (VIERNES): «Memoria de Jarvis · guardado de ChatGPT».
+"""rc5 (VIERNES): «Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · guardado de ChatGPT».
 
 Cuando ChatGPT responde algo que Core no sabía, la pregunta y la respuesta se guardan solas (pedido de Gonza),
 en un almacén SEPARADO de lo que enseñó Gonza (nunca lo mueve ni lo pisa). Reglas (MENSAJE 58):
@@ -18,6 +18,8 @@ DAY = 86400
 VOLATILE_SHORT = re.compile(r'\b(hoy|ahora|ahorita|manana|ayer|esta (?:noche|tarde|semana)|dolar|cotizacion|precio|precios|cuanto (?:sale|cuesta|esta)|clima|temperatura|pronostico|llueve|lluvia|noticias?|resultado|partido|juega|hora|horario|abierto|transito)\b')
 VOLATILE_LONG = re.compile(r'\b(ultim[oa]s?|actual(?:es|mente)?|nuev[oa]s?|reciente|este ano|version|presidente|campeon|record)\b')
 SENSITIVE = re.compile(r'(contrase(?:n|ñ)a|password|clave|pin|token|cbu|cvu|dni|cuil|cuit|tarjeta|cvv|codigo de seguridad|\b\d{12,19}\b|\b\d{7,8}\b|[\w.+-]+@[\w-]+\.\w+)', re.I)
+# 2.1.0: preguntas sobre el propio asistente: ChatGPT no sabe cómo funciona por dentro (mensaje 75), así que no se guardan.
+SELF_QUESTION = re.compile(r'\b(?:quien|que|como) (?:es|sos|funciona|funcionas) (?:jarvis|viernes|el asistente|vos)\b|\btenes memoria\b|\b(?:estas|vas|podes|sabes|seguis|aprendes|guardas|recordas|tenes)\b(?:\s+\w+){0,3}\s+(?:aprend\w*|guard\w*|record\w*|memori\w*)|\bte llamas\b|\bquien sos\b|\bque sos\b')
 MEMORY_COMMAND = re.compile(r'^(?:(?:jarvis|viernes)\s+)?(?:recorda|acordate|anota|guarda|memoriza|olvida|olvidate|borra|cuando te diga)\b')
 STOP = FILLER | {'es', 'son', 'el', 'la', 'los', 'las', 'del', 'al', 'en', 'para', 'con', 'como', 'cual', 'cuales', 'que', 'quien',
                  'donde', 'cuando', 'cuanto', 'cuanta', 'me', 'mi', 'decime', 'sabes', 'podes', 'por', 'favor', 'una', 'un', 'lo', 'le', 'se', 'hay'}
@@ -43,6 +45,7 @@ def savable(q, answer):
     if not n or not answer or not answer.strip(): return False, 'respuesta vacía'
     if MEMORY_COMMAND.match(n): return False, 'orden de memoria (la maneja Core)'
     if SENSITIVE.search(q) or SENSITIVE.search(answer): return False, 'puede contener datos sensibles'
+    if SELF_QUESTION.search(n): return False, 'pregunta sobre J.A.R.V.I.S. – V.I.E.R.N.E.S. (la contesta su propia memoria)'
     if len(q.strip()) > 500: return False, 'pregunta demasiado larga'
     if len(answer) > 6000: return False, 'respuesta demasiado larga'
     if len(content(q)) == 0: return False, 'pregunta sin contenido'

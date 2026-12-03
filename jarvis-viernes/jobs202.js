@@ -74,9 +74,9 @@ function render() {
   });
   btn('✔ Aprobar esta versión', async () => {
     if (!confirm('¿Aprobás ESTA versión exacta (CV, campos y adjuntos) para esta empresa? Si cambiás algo después, hay que volver a aprobar.')) return;
-    try { current = await post({ action: 'approve', id: a.id, huella: a.huella }); render(); say('app-notice', '✔ Aprobada. Jarvis aprendió tus respuestas para reutilizarlas.', 'ok'); load(); } catch (e) { say('app-notice', e.message, 'err'); }
+    try { current = await post({ action: 'approve', id: a.id, huella: a.huella }); render(); say('app-notice', '✔ Aprobada. J.A.R.V.I.S. – V.I.E.R.N.E.S. aprendió tus respuestas para reutilizarlas.', 'ok'); load(); } catch (e) { say('app-notice', e.message, 'err'); }
   }, 'primary');
-  btn('Rechazar', async () => { const m = prompt('¿Por qué la rechazás? (ayuda a Jarvis a aprender)') || ''; try { current = await post({ action: 'reject', id: a.id, motivo: m }); render(); load(); } catch (e) { say('app-notice', e.message, 'err'); } });
+  btn('Rechazar', async () => { const m = prompt('¿Por qué la rechazás? (ayuda a J.A.R.V.I.S. – V.I.E.R.N.E.S. a aprender)') || ''; try { current = await post({ action: 'reject', id: a.id, motivo: m }); render(); load(); } catch (e) { say('app-notice', e.message, 'err'); } });
   btn('Enviar (simulación)', async () => { try { current = await post({ action: 'send', id: a.id }); render(); say('app-notice', 'Simulación registrada: NO se envió nada real (modo práctica).', 'ok'); load(); } catch (e) { say('app-notice', e.message, 'err'); } });
   box.append(bar, el('span', '', 'notice')); box.lastChild.id = 'app-notice';
 }

@@ -37,6 +37,14 @@ def main():
     provider=Providers(True) if demo else plan
     bridge=Bridge(store,provider)
     bridge.data_dir=data  # 1.14: recordar/olvidar este equipo y actualizador
+    # 2.1.0: Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S. (cartero sin IA; revisa cada 10 min mientras la app está abierta)
+    try:
+        import actualizador114 as up
+        from agente210 import Agent
+        key=data/'update-public.key'
+        bridge.agent=Agent(data,vault,VERSION,jobs=bridge.jobs,find_update=lambda:up.find(data,VERSION,key.read_bytes() if key.is_file() else None))
+        bridge.agent.start()
+    except Exception as e:print('Agente no iniciado:',e.__class__.__name__,flush=True)
     # Local-only. Remote access requires a separately authenticated private HTTPS proxy.
     password=secrets.token_urlsafe(24)
     desktop='--desktop' in sys.argv

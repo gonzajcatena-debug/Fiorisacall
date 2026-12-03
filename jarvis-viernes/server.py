@@ -1,4 +1,4 @@
-"""J.A.R.V.I.S. – VIERNES | bounded, private single-owner bridge."""
+"""J.A.R.V.I.S. – V.I.E.R.N.E.S. | bounded, private single-owner bridge."""
 import base64, hashlib, hmac, json, os, re, secrets, sqlite3, subprocess, sys, threading, uuid, time
 from urllib.parse import urlsplit, parse_qs
 from datetime import datetime, timezone
@@ -7,9 +7,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='2.0.3'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='2.1.0'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
-J='J.A.R.V.I.S.'; V='VIERNES'; MAX_BODY=20000; MAX_CORE_BODY=400000; MAX_TEXT=4000  # 1.14: los lotes importados pueden pesar más que una orden
+J='J.A.R.V.I.S.'; V='VIERNES'; MEM='Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.'; AGENTE='Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.';
+MAX_BODY=20000; MAX_CORE_BODY=400000; MAX_TEXT=4000  # 1.14: los lotes importados pueden pesar más que una orden
 ROUTES={'jarvis','viernes','ambos','auto'}
 def now(): return datetime.now(timezone.utc).isoformat()
 def encode(x): return json.dumps(x,ensure_ascii=False,separators=(',',':'))
@@ -129,7 +130,7 @@ def validate(data):
 
 class Bridge:
     def __init__(self,store,providers):
-        self.store=store; self.providers=providers; self.lock=threading.Lock(); self.presence_lock=threading.Lock(); self.presences={}; self.partial_lock=threading.Lock(); self.partial=None; self.review_queue=None; self.core=None; self.saved=None; self.jobs=None; self.shutdown_callback=None
+        self.store=store; self.providers=providers; self.lock=threading.Lock(); self.presence_lock=threading.Lock(); self.presences={}; self.partial_lock=threading.Lock(); self.partial=None; self.review_queue=None; self.core=None; self.saved=None; self.jobs=None; self.agent=None; self.shutdown_callback=None
         if isinstance(store,LocalStore) and store.vault is not None:
             from cola111 import ReviewQueue
             from core114 import Core  # 1.14 VIERNES: mismo archivo cifrado que 1.13 (lo aprendido se conserva)
@@ -176,20 +177,30 @@ class Bridge:
         if p is None: raise Invalid('No disponible en este modo.')
         from secure109 import atomic
         atomic(p,json.dumps({'connected':bool(connected)}).encode()); return {'connected':bool(connected)}
-    TEACHERS={'usuario':'enseñado por vos','jarvis':'lote de J.A.R.V.I.S.','viernes':'lote de VIERNES'}
+    TEACHERS={'usuario':'enseñado por vos','jarvis':'lote de J.A.R.V.I.S.','viernes':'lote de V.I.E.R.N.E.S.'}
     def _origin(self,h):
         k=h['kind']
-        if k=='aprendido': return 'Memoria de Jarvis · '+self.TEACHERS.get(h.get('teacher','usuario'),'enseñado por vos')
-        if k=='herramienta local': return 'Memoria de Jarvis · herramienta ('+h.get('tool','local')+')'
-        if k=='memoria': return 'Memoria de Jarvis · dato que guardaste'
-        return 'Memoria de Jarvis · '+k
+        if k=='aprendido': return MEM+' · '+self.TEACHERS.get(h.get('teacher','usuario'),'enseñado por vos')
+        if k=='herramienta local': return MEM+' · herramienta ('+h.get('tool','local')+')'
+        if k=='memoria': return MEM+' · dato que guardaste'
+        return MEM+' · '+k
     FORGET_SAVED=re.compile(r'^(?:(?:jarvis|viernes)\s+)?(?:no guardes esto|no guardes eso|olvida esa respuesta|borra esa respuesta|no la guardes)$')
+    # 2.1.0: preguntas sobre la propia memoria (las contesta J.A.R.V.I.S. – V.I.E.R.N.E.S., no ChatGPT) y «¿qué hay de nuevo?» (Agente).
+    SELF_MEMORY=re.compile(r'\b(?:estas|vas|podes|sabes|seguis)\b(?:\s+\w+){0,3}\s+(?:aprend\w*|guard\w*|record\w*|memoriz\w*)|\b(?:aprendes|guardas|recordas|memorizas)\b(?:\s+\w+){0,3}\s+(?:todo|toda|lo que|la informacion|las conversaciones)|\btenes memoria\b|\bte acordas de (?:todo|lo que)')
+    NEWS=re.compile(r'^(?:(?:jarvis|viernes|agente)\s+)?(?:que hay de nuevo|que novedades hay|hay novedades|novedades|que paso mientras no estaba|resumen del dia|dame el resumen)$')
+    SELF_ANSWER=('Sí, Gonza. Aprendo y guardo de tres maneras: 1) cuando ChatGPT me contesta algo que no sabía, guardo la respuesta y la próxima vez te respondo yo '
+                 '(no guardo datos sensibles y lo que cambia, como precios o clima, vence solo); 2) lo que me pedís con «recordá que …» queda como dato tuyo; '
+                 '3) lo que me enseñás con «Enseñar» o con los lotes de J.A.R.V.I.S. y V.I.E.R.N.E.S. Todo queda cifrado en esta PC. '
+                 'Si algo no querés que quede, tocá «no guardar esto» o decime «no guardes esto».')
     def local_answer(self,q):
         """Devuelve (partes respondidas localmente, texto que queda para ChatGPT o '' si no queda nada)."""
         from core114 import norm
         if self.saved and self.FORGET_SAVED.match(norm(q)):
             ok=bool(self.last_saved) and self.saved.forget(self.last_saved); self.last_saved=None
-            return [{'answer':'Listo, borré esa respuesta de la Memoria de Jarvis.' if ok else 'No hay una respuesta guardada reciente para borrar.','origin':'Memoria de Jarvis · borrado'}],''
+            return [{'answer':'Listo, borré esa respuesta de la '+MEM+'.' if ok else 'No hay una respuesta guardada reciente para borrar.','origin':MEM+' · borrado'}],''
+        n=norm(q)
+        if self.SELF_MEMORY.search(n): return [{'answer':self.SELF_ANSWER,'origin':MEM+' · sobre mí'}],''  # 2.1.0: antes lo contestaba ChatGPT, mal (mensaje 75)
+        if self.agent and self.NEWS.match(n): return [{'answer':self.agent.summary_text(),'origin':AGENTE}],''
         lines=[l.strip() for l in q.splitlines() if l.strip()] if '\n' in q else [q]
         parts=[];rest=[]
         for line in lines:
@@ -198,7 +209,7 @@ class Bridge:
             hit=self.saved.find(line) if self.saved else None
             if hit:
                 when=time.strftime('%d/%m',time.localtime(hit['time']))
-                parts.append({'answer':hit['a'],'origin':'Memoria de Jarvis · guardado de ChatGPT el '+when,'saved_key':hit['key']});continue
+                parts.append({'answer':hit['a'],'origin':MEM+' · guardado de ChatGPT el '+when,'saved_key':hit['key']});continue
             rest.append(line)
         return parts,'\n'.join(rest)
     def start(self,data):
@@ -228,15 +239,15 @@ class Bridge:
             local_ms=round((time.monotonic()-started_local)*1000)
             if not external:
                 if rest:
-                    why='ChatGPT está desconectado (botón arriba a la derecha).' if not self.chatgpt_connected() else 'Estás en «Solo Memoria de Jarvis».' if local_only else 'ChatGPT no está autorizado.'
-                    parts.append({'answer':'Todavía no sé esto. '+why+' Podés enseñármelo con «cuando te diga … respondé …» o con Enseñar.','origin':'Memoria de Jarvis · abstención'})
+                    why='ChatGPT está desconectado (botón arriba a la derecha).' if not self.chatgpt_connected() else 'Estás en «Solo '+MEM+'».' if local_only else 'ChatGPT no está autorizado.'
+                    parts.append({'answer':'Todavía no sé esto. '+why+' Podés enseñármelo con «cuando te diga … respondé …» o con Enseñar.','origin':MEM+' · abstención'})
                 answer='\n\n'.join(x['answer'] for x in parts)
-                origin=parts[0]['origin'] if len(parts)==1 else 'Memoria de Jarvis · '+str(len(parts))+' respuestas'
+                origin=parts[0]['origin'] if len(parts)==1 else MEM+' · '+str(len(parts))+' respuestas'
                 rec.update(answer=answer,status='done',source='core_local',origin=origin,demo=False,timing={'provider_ms':local_ms,'first_text_ms':0,'local_ms':local_ms})
                 act=next((x['action'] for x in parts if x.get('action')),None)
                 if act: rec['core_action']=act
                 if parts and parts[-1].get('saved_key'): rec['saved_key']=parts[-1]['saved_key']
-                rec['events']=[{'from':'Memoria de Jarvis','to':'USUARIO','kind':'answer','text':answer,'time':now(),'usage':{}}];self.store.put(rec);return rec
+                rec['events']=[{'from':MEM,'to':'USUARIO','kind':'answer','text':answer,'time':now(),'usage':{}}];self.store.put(rec);return rec
             prefix='\n\n'.join(x['answer'] for x in parts); q_ext=rest
             rec['origin']='Simulación' if self.providers.demo else ('ChatGPT' if getattr(self.providers,'single_agent',False) else 'Proveedor externo')
             # Context limited to complete prior turns, to bound cost and prevent duplicated requests.
@@ -385,8 +396,8 @@ def make_handler(bridge,password=''):
             if self.path.startswith('/entrar?'): return self.enter()
             if not self.authorized(): return
             if self.path=='/core.png': return self.reply(200,(ROOT/'core.png').read_bytes(),'image/png',cache='private, max-age=86400')  # 1.1.1: la imagen (1,9 MB) no se vuelve a descargar en cada recarga
-            if self.path in ('/','/index.html','/app.js','/learn114.js','/jobs202.js','/style.css'):
-                name='index.html' if self.path=='/' else self.path[1:]; typ={'index.html':'text/html','app.js':'application/javascript','learn114.js':'application/javascript','jobs202.js':'application/javascript','style.css':'text/css'}[name]
+            if self.path in ('/','/index.html','/app.js','/learn114.js','/jobs202.js','/agente210.js','/style.css'):
+                name='index.html' if self.path=='/' else self.path[1:]; typ={'index.html':'text/html','app.js':'application/javascript','learn114.js':'application/javascript','jobs202.js':'application/javascript','agente210.js':'application/javascript','style.css':'text/css'}[name]
                 return self.reply(200,(ROOT/name).read_bytes(),typ+'; charset=utf-8')
             if self.path=='/api/status': return self.reply(200,{'version':VERSION,'plan':getattr(bridge.providers,'single_agent',False),'demo':bridge.providers.demo,'ready':bridge.providers.ready() or bridge.core is not None,'chatgpt_connected':bridge.chatgpt_connected(),'provider_ready':bridge.providers.ready(),'model':getattr(bridge.providers,'model',None),'core':bridge.core is not None,'storage':'firestore' if isinstance(bridge.store,CloudStore) else 'sqlite'})
             if self.path=='/api/core': return self.reply(200,{'enabled':bridge.core is not None,**(bridge.core.stats() if bridge.core else {})})
@@ -394,6 +405,7 @@ def make_handler(bridge,password=''):
                 times=sorted(x['timing']['provider_ms'] for x in bridge.store.recent(30) if x.get('timing') and x.get('source')!='core_local' and x['status']=='done')
                 return self.reply(200,{'model':getattr(bridge.providers,'model',None),'samples':len(times),'p50_ms':times[(len(times)-1)//2] if times else None,'p95_ms':times[max(0,__import__('math').ceil(len(times)*.95)-1)] if times else None,'local':sum(x.get('source')=='core_local' for x in bridge.store.recent(30)),'process':process_usage(),'version':VERSION})
             if self.path=='/api/live': return self.reply(200,bridge.live())
+            if self.path=='/api/agent': return self.reply(200,{'enabled':True,**bridge.agent.view()} if bridge.agent else {'enabled':False})
             if self.path=='/api/jobs' or self.path.startswith('/api/jobs/'):
                 if not bridge.jobs: return self.reply(200,{'enabled':False})
                 parts=self.path.split('/')[3:]
@@ -439,7 +451,7 @@ def make_handler(bridge,password=''):
             self.reply(404,{'error':'No encontrado.'})
         def do_POST(self):
             if not self.authorized(): return
-            if self.path not in ('/api/chat','/api/presence','/api/clear','/api/reviews','/api/core','/api/shutdown','/api/launch-ticket','/api/device/forget','/api/update/apply','/api/update/revert','/api/provider','/api/memory','/api/jobs'): return self.reply(404,{'error':'No encontrado.'})
+            if self.path not in ('/api/chat','/api/presence','/api/clear','/api/reviews','/api/core','/api/shutdown','/api/launch-ticket','/api/device/forget','/api/update/apply','/api/update/revert','/api/provider','/api/memory','/api/jobs','/api/agent'): return self.reply(404,{'error':'No encontrado.'})
             origin=self.headers.get('Origin');host=self.headers.get('Host');
             if self.headers.get_content_type()!='application/json' or self.headers.get('Sec-Fetch-Site')=='cross-site' or (origin and origin not in ('http://'+host,'https://'+host)): return self.reply(415,{'error':'Origen o formato no permitido.'})
             try:
@@ -494,6 +506,22 @@ def make_handler(bridge,password=''):
                     except ValueError as e: raise Invalid(str(e)) from None
                     if isinstance(out,dict) and 'huella' not in out and 'cv' in out: out=j.view(out['id'])
                     return self.reply(200,out)
+                if self.path=='/api/agent':
+                    ag=bridge.agent
+                    if not ag or not isinstance(data,dict): raise Invalid('Agente no disponible en este modo.')
+                    a=data.get('action')
+                    try:
+                        if a=='toggle': ag.toggle(data.get('func'),data.get('on'))
+                        elif a=='run_now': return self.reply(200,{'resultado':ag.run_once(force=True),**ag.view()})
+                        elif a=='mark': ag.mark(str(data.get('id','')),data.get('estado'))
+                        elif a=='mark_all': ag.mark_all()
+                        elif a=='set_dir': ag.set_dir(data.get('kind'),str(data.get('path',''))[:500])
+                        elif a=='add_reminder': ag.add_reminder(data.get('texto'),data.get('cuando'))
+                        elif a=='done_reminder': ag.done_reminder(str(data.get('id','')))
+                        elif a=='check_step': ag.check_step(data.get('id'),data.get('done'))
+                        else: raise ValueError('Acción inválida.')
+                    except ValueError as e: raise Invalid(str(e)) from None
+                    return self.reply(200,ag.view())
                 if self.path=='/api/provider':
                     if type(data.get('connected')) is not bool: raise Invalid('Indicá conectado o desconectado.')
                     return self.reply(200,bridge.set_chatgpt(data['connected']))
@@ -526,6 +554,7 @@ def make_handler(bridge,password=''):
                         try:info=up.inspect(target,VERSION,update_key())
                         except ValueError as e:raise Invalid(str(e)) from None
                         if not hmac.compare_digest(str(data.get('sha256','')).strip().lower(),info['sha256']):raise Invalid('El SHA-256 no coincide con el del paquete. No se instala nada.')
+                        if bridge.agent and bridge.agent.blocked_zip(target.name,info['sha256']):raise Invalid('El buzón anunció otro SHA-256 para este ZIP. No se instala nada: volvé a descargarlo.')  # 2.1.0
                         if data.get('automatic') is True and not info['signed']:
                             raise Invalid('La instalación automática requiere una firma verificada.')
                         if data.get('automatic') is not True and data.get('approve') is not True:
@@ -583,5 +612,5 @@ def main():
     if cloud and os.getenv('STORE','sqlite')!='firestore': raise SystemExit('Cloud Run requiere STORE=firestore para no perder datos.')
     store=CloudStore() if os.getenv('STORE')=='firestore' else LocalStore(os.getenv('DB_PATH',str(ROOT/'history.sqlite3')))
     host='0.0.0.0' if cloud else '127.0.0.1'; port=int(os.getenv('PORT','8080'))
-    server=ThreadingHTTPServer((host,port),make_handler(Bridge(store,Providers(demo)),password)); print(f'J.A.R.V.I.S. – VIERNES {VERSION} | {"SIMULACIÓN" if demo else "REAL"} | http://{host}:{port}',flush=True); server.serve_forever()
+    server=ThreadingHTTPServer((host,port),make_handler(Bridge(store,Providers(demo)),password)); print(f'J.A.R.V.I.S. – V.I.E.R.N.E.S. {VERSION} | {"SIMULACIÓN" if demo else "REAL"} | http://{host}:{port}',flush=True); server.serve_forever()
 if __name__=='__main__': raise SystemExit('Usá iniciar.py: servidor histórico directo deshabilitado desde 1.09.')

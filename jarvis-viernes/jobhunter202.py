@@ -251,7 +251,7 @@ def form_fields(profile, answers):
             'anios_experiencia': str(time.localtime().tm_year - first) if first else '', 'idiomas': ', '.join(profile.get('idiomas', []))}
     out = []
     for key, label in FIELDS:
-        if key in answers: out.append({'key': key, 'label': label, 'value': answers[key], 'origen': 'Memoria de Jarvis · respuesta que aprobaste'})
+        if key in answers: out.append({'key': key, 'label': label, 'value': answers[key], 'origen': 'Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · respuesta que aprobaste'})
         elif auto.get(key): out.append({'key': key, 'label': label, 'value': auto[key], 'origen': 'tu CV maestro'})
         else: out.append({'key': key, 'label': label, 'value': '', 'origen': 'FALTA: completalo vos (no se inventa)'})
     return out
