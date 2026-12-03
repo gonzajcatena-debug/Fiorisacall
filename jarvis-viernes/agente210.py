@@ -38,9 +38,9 @@ NEAR = 400  # 2.1.2: el SHA-256 tiene que estar a menos de 400 caracteres de su 
 HEX64 = re.compile(r'\b[0-9a-f]{64}\b')
 OFFER_EXT = {'.txt', '.eml', '.html', '.htm', '.md'}
 
-# Checklist de prueba de la 2.5.0 en la Lenovo (el agente recuerda en qué paso quedó Gonza).
+# Checklist de prueba de la 2.5.1 en la Lenovo (el agente recuerda en qué paso quedó Gonza).
 CHECKLIST = [
-    ('c1', 'Título de la ventana y pie dicen J.A.R.V.I.S. – V.I.E.R.N.E.S. 2.5.0'),
+    ('c1', 'Título de la ventana y pie dicen J.A.R.V.I.S. – V.I.E.R.N.E.S. 2.5.1'),
     ('c2', '«hola» responde con la etiqueta «Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · …»'),
     ('c3', 'Con la lectura activada, la voz dice «Jarvis Viernes» sin deletrear'),
     ('c4', '«¿estás aprendiendo y guardando toda la información?» lo contesta la memoria (etiqueta «sobre mí»), no ChatGPT'),
@@ -379,7 +379,7 @@ class Agent:
         day = datetime.fromtimestamp(now).strftime('%Y-%m-%d'); paso = self.checklist_next()
         if paso and self.state['checklist'] and self.state.get('last_check_day') != day:
             self.state['last_check_day'] = day; n += 1
-            self._event('recordatorios', 'Checklist 2.5.0', f'Te quedaste en el paso {paso[0]}: {paso[1]}', key=f'check:{day}')
+            self._event('recordatorios', 'Checklist 2.5.1', f'Te quedaste en el paso {paso[0]}: {paso[1]}', key=f'check:{day}')
         return n
 
     def do_resumen(self):
@@ -409,7 +409,7 @@ class Agent:
             if cnt('recordatorios'): parts.append(f'{cnt("recordatorios")} recordatorio{"s" if cnt("recordatorios") > 1 else ""}')
             paso = self.checklist_next() if self.state['checklist'] else None
             txt = ('Novedades de las últimas 24 h: ' + '; '.join(parts) + '.') if parts else 'Sin novedades en las últimas 24 h.'
-            if paso: txt += f' Checklist 2.5.0: seguís en el paso {paso[0]}.'
+            if paso: txt += f' Checklist 2.5.1: seguís en el paso {paso[0]}.'
             nn = self.next_number()
             if nn: txt += f' Próximo número libre del buzón: {nn}.'
             return txt

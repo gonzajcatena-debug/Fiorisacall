@@ -16,7 +16,7 @@ class Nube213(unittest.TestCase):
         self.assertEqual(len(formas), 13); self.assertIn('esfera', formas)
         self.assertIn("j: { halo: '30,110,255'", self.js); self.assertIn("v: { halo: '255,120,20'", self.js)
     def test_azar_sin_repetir(self):
-        self.assertIn('while (st.hist.slice(-2).includes(forma))', self.js); self.assertIn('Math.random()', self.js)
+        self.assertIn('!st.hist.slice(-2).includes(f)', self.js)  # 2.5.1: filtro en vez de bucle; self.assertIn('Math.random()', self.js)
     def test_liviana_y_sin_red(self):
         self.assertIn('N = 90', self.js)
         for bad in ('fetch(', 'XMLHttpRequest', 'eval(', 'innerHTML', 'localStorage'): self.assertNotIn(bad, self.js)

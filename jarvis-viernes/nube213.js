@@ -5,7 +5,9 @@
 // 2.1.4 JARVIS: hasta 60 puntos y 5 cuadros/s en reposo; hasta 90 y 15 cuadros/s activo.
 // Sin bucle de animación en pausa, pestaña oculta o movimiento reducido; se reanuda por eventos.
 // 2.5.0 VIERNES (pedido de Gonza): más fluida (20 cuadros/s en reposo, 30 activo, transiciones más rápidas);
-// V.I.E.R.N.E.S. queda siempre en reposo (Gonza habla solo con J.A.R.V.I.S.); las dos nubes no se mueven sincronizadas.
+// las dos nubes no se mueven sincronizadas.
+// 2.5.1 VIERNES (pedido de Gonza): reposo tranquilo; se transforma SOLO la nube con la que habla Gonza (o las dos si habla con ambas),
+// saltando al azar entre todas las formas mientras escucha, piensa o habla; si están activas las dos, nunca la misma forma a la vez.
 (() => {
 const TAU = Math.PI * 2, N = 90;
 const PALETA = {
@@ -28,7 +30,9 @@ const F = {
   moebius: (i, [a, b]) => { const u = a * TAU, v = (b - .5) * .5; return [(.75 + v * Math.cos(u / 2)) * Math.cos(u), v * Math.sin(u / 2), (.75 + v * Math.cos(u / 2)) * Math.sin(u)]; },
   gemelas: (i, [a, b, c]) => { const u = a * 2 - 1, t = b * TAU, r = .42 * Math.cbrt(c), s = i % 2 ? 1 : -1; return [s * .55 + Math.sqrt(1 - u * u) * Math.cos(t) * r, u * r + s * .15, Math.sqrt(1 - u * u) * Math.sin(t) * r]; },
 };
-const AZAR = Object.keys(F).filter(k => k !== 'esfera' && k !== 'cerebro' && k !== 'ola');
+const AZAR = Object.keys(F).filter(k => k !== 'esfera');
+const ACTIVOS = ['processing', 'speaking', 'listening', 'typing'];
+const ACTUAL = {};  // forma que muestra cada nube ahora: la otra la evita
 // Estado del núcleo (clases que ya pone app.js) → comportamiento.
 function modo(core) {
   if (!core) return 'idle';
@@ -40,40 +44,41 @@ function nube(canvasId, quien) {
   const c = document.getElementById(canvasId); if (!c) return null;
   const ctx = c.getContext('2d'); if (!ctx) return null;
   const core = c.closest('.core'), pal = PALETA[quien];
-  // 2.5.0: solo J.A.R.V.I.S. se transforma; V.I.E.R.N.E.S. respira en reposo siempre.
-  const fijo = quien === 'v', modoDe = () => fijo ? 'idle' : modo(core);
+  // 2.5.1: cada núcleo usa su propio estado (app.js marca solo al asistente con el que habla Gonza); «error» cuenta como reposo.
+  const modoDe = () => { const m = modo(core); return ACTIVOS.includes(m) ? m : 'idle'; };
+  const otro = quien === 'j' ? 'v' : 'j';
   // 2.5.0: ritmo propio de cada nube (respiración, giro, inclinación y fase distintos) para que no vayan a la par.
-  const ritmo = quien === 'j' ? { resp: 3, giro: 1, incl: .2, vib: 2.3, chispa: .8 } : { resp: 4.3, giro: -.8, incl: -.3, vib: 1.7, chispa: .55 };
+  const ritmo = quien === 'j' ? { resp: 4.5, giro: 1, incl: .2, vib: 2.3, chispa: .8, cada: [1, 2] } : { resp: 5.6, giro: -.8, incl: -.3, vib: 1.7, chispa: .55, cada: [1.3, 2.4] };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const R = Array.from({ length: N }, () => [Math.random(), Math.random(), Math.random(), Math.random()]);
   const P = R.map((r, i) => F.esfera(i, r)), Vl = R.map(() => [0, 0, 0]);
   const cache = {}; const destino = f => cache[f] || (cache[f] = R.map((r, i) => F[f](i, r)));  // cada forma se calcula una sola vez
   const pts = Array.from({ length: N }, () => [0, 0, 0]);
   let limite = N, Nd = 60, costo = 0;  // puntos que se dibujan: baja sola (hasta 50) si en esta PC un cuadro tarda más de 16 ms
-  const st = { forma: 'esfera', hasta: 0, hist: ['esfera'], spd: .45, tSpd: .45, tilt: ritmo.incl, tTilt: ritmo.incl, swell: .3, tSwell: .3, rot: Math.random() * TAU, t: Math.random() * 10 };
+  const st = { forma: 'esfera', hasta: 0, hist: ['esfera'], spd: .15, tSpd: .15, tilt: ritmo.incl, tTilt: ritmo.incl, swell: .12, tSwell: .12, vib: .015, tVib: .015, rot: Math.random() * TAU, t: Math.random() * 10 };
   // Brillo de los puntos: una imagen chica que se reutiliza (más barato que un degradado por punto).
   // Brillos ya dibujados en 4 tamaños (se pegan sin escalar) y un halo que se escala con una sola operación.
   const brillo = (r, col, a) => { const k = document.createElement('canvas'); k.width = k.height = Math.ceil(r * 2); const g = k.getContext('2d'), q = g.createRadialGradient(r, r, 0, r, r, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(0, 0, k.width, k.height); return k; };
   const sprites = [2, 2.5, 3, 4].map(r => brillo(r, pal.punto, .8)), halo = brillo(64, pal.halo, .5);
 
   function elegir(m, t) {
-    let forma, rango = [1.8, 3.2];
-    if (m === 'processing') { do forma = AZAR[Math.floor(Math.random() * AZAR.length)]; while (st.hist.slice(-2).includes(forma)); }
-    else if (m === 'listening' || m === 'typing') forma = 'cerebro';
-    else if (m === 'speaking') forma = 'ola';
-    else forma = 'esfera';
+    const activo = m !== 'idle', rango = ritmo.cada; let forma = 'esfera';
+    // Activa: forma al azar, distinta de las 2 anteriores y de la que muestra la otra nube en este momento.
+    if (activo) { const ok = AZAR.filter(f => !st.hist.slice(-2).includes(f) && f !== ACTUAL[otro]); forma = ok[Math.floor(Math.random() * ok.length)]; }
     if (forma !== st.forma) { st.hist.push(forma); st.hist = st.hist.slice(-4); }
-    st.forma = forma; st.hasta = t + rango[0] + Math.random() * (rango[1] - rango[0]);
-    st.tSpd = m === 'processing' ? .5 + Math.random() * 1.1 : .45;
-    st.tTilt = m === 'processing' ? (Math.random() - .3) : ritmo.incl;
-    st.tSwell = forma === 'esfera' ? .3 : .06 + Math.random() * .1;
+    st.forma = ACTUAL[quien] = forma; st.hasta = t + rango[0] + Math.random() * (rango[1] - rango[0]);
+    // Volteretas: giro rápido en uno u otro sentido e inclinación amplia mientras está activa; en reposo, casi quieta.
+    st.tSpd = activo ? (Math.random() < .5 ? -1 : 1) * (.7 + Math.random() * 1.5) : .15;
+    st.tTilt = activo ? (Math.random() * 2 - 1) * 1.1 : ritmo.incl;
+    st.tSwell = activo ? (forma === 'estallido' ? .35 : .12 + Math.random() * .2) : .12;
+    st.tVib = activo ? .05 : .015;
   }
   let ultimoModo = 'idle';
   function paso(dt, reloj) {
     const m = modoDe();
-    if (m !== ultimoModo || (m === 'processing' && reloj >= st.hasta)) { ultimoModo = m; elegir(m, reloj); }
+    if (m !== ultimoModo || (m !== 'idle' && reloj >= st.hasta)) { ultimoModo = m; elegir(m, reloj); }
     const sm = 1 - Math.exp(-dt * 2.2);
-    st.spd += (st.tSpd - st.spd) * sm; st.tilt += (st.tTilt - st.tilt) * sm; st.swell += (st.tSwell - st.swell) * sm; st.rot += dt * st.spd * ritmo.giro;
+    st.spd += (st.tSpd - st.spd) * sm; st.tilt += (st.tTilt - st.tilt) * sm; st.swell += (st.tSwell - st.swell) * sm; st.vib += (st.tVib - st.vib) * sm; st.rot += dt * st.spd * ritmo.giro;
     // Cada punto es un resorte suave que persigue su lugar en la forma actual: se transforma, nunca salta.
     const D = destino(st.forma);
     for (let i = 0; i < N; i++) {
@@ -89,7 +94,7 @@ function nube(canvasId, quien) {
     const breath = .5 - .5 * Math.cos(TAU * t / ritmo.resp), Rad = S * (.34 * (1 + st.swell * (breath * 2 - 1) * .9) + .02);
     const cr = Math.cos(st.rot), sr = Math.sin(st.rot), ct = Math.cos(st.tilt), stl = Math.sin(st.tilt);
     for (let i = 0; i < Nd; i++) {
-      const ww = 1 + .05 * Math.sin(t * ritmo.vib + R[i][3] * TAU); let [X, Y, Z] = P[i]; X *= ww; Y *= ww; Z *= ww;
+      const ww = 1 + st.vib * Math.sin(t * ritmo.vib + R[i][3] * TAU); let [X, Y, Z] = P[i]; X *= ww; Y *= ww; Z *= ww;
       const cx = X * cr - Z * sr; let cz = X * sr + Z * cr; const cy = Y * ct - cz * stl; cz = Y * stl + cz * ct;
       const f = 1 / (1.9 - cz * .55), q = pts[i]; q[0] = CX + cx * Rad * f * 1.5; q[1] = CY + cy * Rad * f * 1.5; q[2] = f;
     }
