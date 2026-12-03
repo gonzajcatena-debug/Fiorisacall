@@ -4,7 +4,7 @@
 // J.A.R.V.I.S. = celeste, V.I.E.R.N.E.S. = dorado. Solo dibuja: no lee ni envía nada.
 // 2.1.4 JARVIS: hasta 60 puntos y 5 cuadros/s en reposo; hasta 90 y 15 cuadros/s activo.
 // Sin bucle de animación en pausa, pestaña oculta o movimiento reducido; se reanuda por eventos.
-// 2.1.5 VIERNES (pedido de Gonza): más fluida (20 cuadros/s en reposo, 30 activo, transiciones más rápidas);
+// 2.5.0 VIERNES (pedido de Gonza): más fluida (20 cuadros/s en reposo, 30 activo, transiciones más rápidas);
 // V.I.E.R.N.E.S. queda siempre en reposo (Gonza habla solo con J.A.R.V.I.S.); las dos nubes no se mueven sincronizadas.
 (() => {
 const TAU = Math.PI * 2, N = 90;
@@ -40,9 +40,9 @@ function nube(canvasId, quien) {
   const c = document.getElementById(canvasId); if (!c) return null;
   const ctx = c.getContext('2d'); if (!ctx) return null;
   const core = c.closest('.core'), pal = PALETA[quien];
-  // 2.1.5: solo J.A.R.V.I.S. se transforma; V.I.E.R.N.E.S. respira en reposo siempre.
+  // 2.5.0: solo J.A.R.V.I.S. se transforma; V.I.E.R.N.E.S. respira en reposo siempre.
   const fijo = quien === 'v', modoDe = () => fijo ? 'idle' : modo(core);
-  // 2.1.5: ritmo propio de cada nube (respiración, giro, inclinación y fase distintos) para que no vayan a la par.
+  // 2.5.0: ritmo propio de cada nube (respiración, giro, inclinación y fase distintos) para que no vayan a la par.
   const ritmo = quien === 'j' ? { resp: 3, giro: 1, incl: .2, vib: 2.3, chispa: .8 } : { resp: 4.3, giro: -.8, incl: -.3, vib: 1.7, chispa: .55 };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const R = Array.from({ length: N }, () => [Math.random(), Math.random(), Math.random(), Math.random()]);

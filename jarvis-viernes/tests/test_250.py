@@ -2,7 +2,7 @@ import unittest, re
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
-class Nube215(unittest.TestCase):
+class Nube250(unittest.TestCase):
     def setUp(self):
         self.js = (ROOT / 'nube213.js').read_text(encoding='utf-8')
 
