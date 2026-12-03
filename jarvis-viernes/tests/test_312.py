@@ -1,4 +1,4 @@
-"""3.1.2 VIERNES: nunca más «Cerrá la instancia anterior», Reiniciar/Apagar, Conectar V.I.E.R.N.E.S., voz local y órdenes por voz."""
+"""3.1.2/3.1.3 VIERNES (+ correcciones de Gemini): nunca más «Cerrá la instancia anterior», Reiniciar/Apagar, Conectar V.I.E.R.N.E.S., voz local y órdenes por voz."""
 import io, json, os, shutil, subprocess, sys, tempfile, threading, time, unittest, zipfile
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -18,7 +18,7 @@ class Instancia312(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup); self.d = Path(self.tmp.name)
 
     def test_archivo_de_instancia(self):
-        L.write_instance(self.d, {'pid': 4242, 'version': '3.1.2'}); self.assertEqual(L.instance_info(self.d)['pid'], 4242)
+        L.write_instance(self.d, {'pid': 4242, 'version': '3.1.3'}); self.assertEqual(L.instance_info(self.d)['pid'], 4242)
         L.clear_instance(self.d, 1); self.assertIsNotNone(L.instance_info(self.d))  # otro pid: no lo borra
         L.clear_instance(self.d, 4242); self.assertIsNone(L.instance_info(self.d))
         (self.d / L.INSTANCE_FILE).write_text('{roto'); self.assertIsNone(L.instance_info(self.d))
@@ -79,7 +79,7 @@ class Instancia312(unittest.TestCase):
     def test_abre_el_que_ya_corre(self):
         orig = (L.active, L.start_server); L.active = lambda *a, **k: ('http://127.0.0.1:1/', 'pw')
         L.start_server = lambda *a: self.fail('no debe arrancar otro servidor')
-        try: self.assertEqual(L.open_or_start(self.d, None, '3.1.2', None), ('http://127.0.0.1:1/', 'pw'))
+        try: self.assertEqual(L.open_or_start(self.d, None, '3.1.3', None), ('http://127.0.0.1:1/', 'pw'))
         finally: L.active, L.start_server = orig
 
     def test_timeout_mas_largo_y_textos(self):
@@ -110,11 +110,11 @@ class Http312(unittest.TestCase):
         except HTTPError as e: return e.code, json.loads(e.read())
 
     def test_version_y_archivos(self):
-        self.assertEqual(VERSION, '3.1.2')
+        self.assertEqual(VERSION, '3.1.3')
         for f in ('comandos312.js', 'voz312.js', 'panel312.js'):
             s, js = self.call('/' + f); self.assertEqual(s, 200); self.assertTrue(js)
         s, html = self.call('/'); html = html.decode()
-        for x in ('VERSIÓN 3.1.2', '/comandos312.js', '/voz312.js', '/panel312.js', 'id="app312-restart"', 'id="voz312"', 'id="claude312-connect"', 'id="orbe312-allow"'):
+        for x in ('VERSIÓN 3.1.3', '/comandos312.js', '/voz312.js', '/panel312.js', 'id="app312-restart"', 'id="voz312"', 'id="claude312-connect"', 'id="orbe312-allow"'):
             self.assertIn(x, html)
         self.assertNotIn('checked', html[html.index('id="orbe312-allow"') - 40:html.index('id="orbe312-allow"') + 40])  # modo orbe apagado por defecto
 
@@ -130,6 +130,12 @@ class Http312(unittest.TestCase):
         finally: L.spawn_launcher = orig
         self.assertEqual(s, 200); self.assertEqual(spawned, [['--esperar']]); self.assertTrue(done.wait(3))
         self.assertTrue(self.call('/api/app312')[1]['escritorio'])
+
+    def test_apagar_tambien_espera_importacion(self):
+        done = threading.Event(); self.b.shutdown_callback = done.set; self.b.saber.importing = True
+        s, x = self.call('/api/shutdown', {'confirm': 'APAGAR'}); self.assertEqual(s, 400); self.assertIn('importación', x['error']); self.assertFalse(done.is_set())
+        self.b.saber.importing = False
+        s, x = self.call('/api/shutdown', {'confirm': 'APAGAR'}); self.assertEqual(s, 200); self.assertTrue(done.wait(3))
 
     def test_conectar_viernes_estado(self):
         class Fake:
@@ -152,9 +158,9 @@ class Http312(unittest.TestCase):
         f._en = True; self.assertEqual(self.call('/api/claude312')[1]['paso'], 'lista')
         s, x = self.call('/api/claude312', {'action': 'otra'}); self.assertEqual(s, 400)
 
-    def test_voz_sin_instalar_usa_chrome(self):
+    def test_voz_sin_instalar_no_disponible(self):
         self.b.voice = voz312.Voice(self.p, self.v); self.b.voice.vosk_installed = lambda: False
-        x = self.call('/api/voz')[1]; self.assertEqual(x['motor'], 'chrome')
+        x = self.call('/api/voz')[1]; self.assertEqual(x['motor'], 'no_disponible')
         s, x = self.call('/api/voz', {'action': 'start'}); self.assertEqual(s, 400); self.assertIn('INSTALAR_VOZ.bat', x['error'])
 
     def test_audio_binario(self):
@@ -205,6 +211,17 @@ class Voz312(unittest.TestCase):
         self.assertRaises(ValueError, self.voice.feed, 'otra', b'\0\0')
         self.assertRaises(ValueError, self.voice.start, 'grabar-todo')
 
+    def test_umbral_calibrado(self):
+        self.assertEqual(voz312.calibrate([[1.0, 0.0]] * 3), voz312.THRESHOLD)  # muestras iguales: tope
+        self.assertEqual(voz312.calibrate([[1.0, 0.0], [-1.0, 0.1], [0.0, 1.0]]), voz312.THRESHOLD_MIN)  # muy distintas: piso
+        mid = voz312.calibrate([[1.0, 0.0], [-0.2, 1.0]]); self.assertTrue(voz312.THRESHOLD_MIN < mid < voz312.THRESHOLD)
+        self.assertRaises(ValueError, self.voice.save_profile, [[1.0, 2.0], [1.0], [float('nan'), 1.0]])
+
+    def test_sesion_mas_vieja_se_desaloja(self):
+        a = self.voice.start()['sesion']; time.sleep(.01); b = self.voice.start()['sesion']; time.sleep(.01)
+        self.voice.feed(a, b'\0\0'); time.sleep(.01); c = self.voice.start()['sesion']
+        self.assertIn(a, self.voice.sessions); self.assertNotIn(b, self.voice.sessions); self.assertIn(c, self.voice.sessions)
+
     def test_coseno(self):
         self.assertAlmostEqual(voz312.cosine([1, 0], [1, 0]), 1.0); self.assertAlmostEqual(voz312.cosine([1, 0], [0, 1]), 0.0); self.assertEqual(voz312.cosine([], [1]), 0.0)
 
@@ -223,6 +240,9 @@ class Voz312(unittest.TestCase):
         p2 = self.p / 'otra'; bad = lambda url, timeout: Resp(mkzip(['../../fuera.txt']))
         self.assertRaises(SystemExit, voz312.install, p2, opener=bad, out=lambda *a: None)
         self.assertFalse((self.p / 'fuera.txt').exists())
+        p3 = self.p / 'trunco'; broken = lambda url, timeout: Resp(b'PK\x03\x04 no es un zip')
+        self.assertRaises(SystemExit, voz312.install, p3, opener=broken, out=lambda *a: None)
+        self.assertEqual([x for x in (p3 / voz312.FOLDER).iterdir()], [])  # no deja modelos a medias
 
 
 @unittest.skipUnless(shutil.which('node'), 'node no instalado')
@@ -242,7 +262,7 @@ class Comandos312(unittest.TestCase):
                        'Jarvis mostrame la pantalla secundaria', 'Jarvis volvé', 'Jarvis modo silencioso')
         got = [(x['action'], x.get('section') or x.get('dir') or x.get('route') or x.get('on')) for x in r]
         self.assertEqual(got, [('go', 'jobs'), ('go', 'cap'), ('close', 'all'), ('scroll', 'down'), ('scroll', 'up'), ('route', 'chatgpt'),
-                               ('route', 'viernes'), ('read', None), ('mic_off', None), ('orb', True), ('orb', False), ('silent', True)])
+                               ('route', 'viernes'), ('read', None), ('mic_off', None), ('orb', False), ('orb', True), ('silent', True)])
 
     def test_preguntas_van_a_quien_se_nombra(self):
         a, b = self.parse('Viernes, ¿qué opinás de esta versión?', 'Jarvis ¿cuánto es 2 más 2?')
@@ -261,9 +281,12 @@ class Interfaz312(unittest.TestCase):
         css = (ROOT / 'style.css').read_text(encoding='utf-8'); self.assertIn('summary,button', css); self.assertIn('cursor:pointer', css)
         html = (ROOT / 'index.html').read_text(encoding='utf-8'); self.assertIn('Shift', html); self.assertIn('Cerrar esta ventana NO apaga Jarvis', html)
 
-    def test_voz_avisa_que_chrome_manda_audio_a_google(self):
+    def test_voz_manos_libres_solo_local_y_verificada(self):
         js = (ROOT / 'voz312.js').read_text(encoding='utf-8')
-        self.assertIn('el audio se envía a Google', js); self.assertIn('speechSynthesis.speaking', js); self.assertIn("case 'sensitive'", js)
+        self.assertNotIn('SpeechRecognition', js)
+        self.assertIn("st.motor !== 'local' || !st.perfil", js)
+        self.assertIn('meta.es_gonza !== true', js); self.assertIn('speechSynthesis.speaking', js); self.assertIn("case 'sensitive'", js)
+        self.assertIn('El dictado web puede enviar audio', (ROOT / 'app.js').read_text(encoding='utf-8'))
 
     def test_instalar_voz_bat(self):
         bat = (ROOT / 'INSTALAR_VOZ.bat').read_text(encoding='utf-8'); self.assertIn('vosk', bat); self.assertIn('voz312.py --instalar', bat)

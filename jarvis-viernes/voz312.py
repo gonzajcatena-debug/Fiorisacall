@@ -1,13 +1,13 @@
 """3.1.2 VIERNES: voz local (opcional y experimental).
 
 Motor local Vosk: el audio NO sale de la PC. Se instala aparte con INSTALAR_VOZ.bat (gratis: pip vosk + modelos de
-alphacephei). Si no está instalado, la pantalla usa el dictado de Chrome (el audio va a Google) y lo avisa.
+alphacephei). Si no está instalado, el modo manos libres queda deshabilitado (3.1.3, corrección de Gemini).
 
 Perfil de voz: NO clona la voz. Guarda solo un promedio de «huellas» numéricas (x-vector del modelo de hablante),
 cifrado con la clave local (DPAPI). Sirve para que Jarvis atienda órdenes de Gonza y no de otra voz. Es experimental:
 con ruido o resfrío puede fallar; por eso las acciones sensibles NUNCA se ejecutan por voz (se confirman en pantalla).
 """
-import json, math, os, secrets, sys, threading, time, urllib.request, zipfile
+import json, math, os, secrets, sys, tempfile, threading, time, urllib.request, zipfile
 from pathlib import Path
 
 FOLDER = 'voz312'
@@ -20,13 +20,25 @@ MAX_CHUNK = 64000          # ~2 s de audio por envío
 MAX_SESSIONS = 2
 SESSION_IDLE = 120         # s sin audio: la sesión se cierra sola
 ENROLL_MIN = 3             # frases para crear el perfil
-THRESHOLD = 0.55           # similitud mínima (coseno) para «es Gonza»
+THRESHOLD = 0.55           # similitud máxima exigida (coseno) para «es Gonza»
+THRESHOLD_MIN = 0.35       # 3.1.3: piso del umbral calibrado al grabar el perfil
+CALIBRATION_MARGIN = 0.10
 
 
 def cosine(a, b):
     if not a or not b or len(a) != len(b): return 0.0
     num = sum(x * y for x, y in zip(a, b)); den = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
     return num / den if den else 0.0
+
+
+def valid_vector(vector):
+    return isinstance(vector, list) and bool(vector) and all(type(v) in (float, int) and math.isfinite(v) for v in vector)
+
+
+def calibrate(vectors):
+    """3.1.3 VIERNES: el umbral se ajusta a la voz real de Gonza: un poco por debajo de la frase menos parecida al promedio."""
+    m = mean(vectors); worst = min(cosine(m, v) for v in vectors)
+    return round(max(THRESHOLD_MIN, min(THRESHOLD, worst - CALIBRATION_MARGIN)), 3)
 
 
 def mean(vectors):
@@ -74,14 +86,16 @@ class Voice:
         if not p or not p.is_file() or not self.vault: return None
         try:
             x = json.loads(self.vault.open(p.read_text(), PROFILE_AAD))
-            return x if isinstance(x.get('vector'), list) else None
+            return x if valid_vector(x.get('vector')) else None
         except Exception: return None
 
     def save_profile(self, vectors):
         from secure109 import atomic
-        if not self.vault: raise ValueError('Sin clave local: no se puede guardar el perfil de voz.')
+        if not self.data or not self.vault: raise ValueError('Sin clave local: no se puede guardar el perfil de voz.')
         if len(vectors) < ENROLL_MIN: raise ValueError(f'Faltan frases: se necesitan {ENROLL_MIN}.')
-        rec = {'vector': mean(vectors), 'muestras': len(vectors), 'desde': time.strftime('%Y-%m-%d %H:%M')}
+        if not all(valid_vector(v) and len(v) == len(vectors[0]) for v in vectors):
+            raise ValueError('Las muestras de voz no son compatibles. Grabá el perfil de nuevo.')
+        rec = {'vector': mean(vectors), 'muestras': len(vectors), 'umbral': calibrate(vectors), 'desde': time.strftime('%Y-%m-%d %H:%M')}
         atomic(self.data / PROFILE_FILE, self.vault.seal(json.dumps(rec).encode(), PROFILE_AAD).encode())
         return {'ok': True, 'muestras': len(vectors)}
 
@@ -90,8 +104,10 @@ class Voice:
         return {'ok': True}
 
     def status(self):
+        with self.lock:
+            self._sweep()
         p = self.profile()
-        return {'motor': 'local' if self.ready() else 'chrome', 'vosk': self.vosk_installed(), 'modelo': self.models_present() or bool(self.loader),
+        return {'motor': 'local' if self.ready() else 'no_disponible', 'vosk': self.vosk_installed(), 'modelo': self.models_present() or bool(self.loader),
                 'hablante': self.speaker_present() or bool(self.loader), 'perfil': bool(p), 'perfil_muestras': p['muestras'] if p else 0,
                 'frases_perfil': ENROLL_MIN, 'error': self.error}
 
@@ -102,15 +118,17 @@ class Voice:
 
     def start(self, kind='listen'):
         if kind not in ('listen', 'enroll'): raise ValueError('Modo inválido.')
-        if not self.ready(): raise ValueError('La voz local no está instalada. Ejecutá INSTALAR_VOZ.bat o usá el dictado de Chrome.')
+        if not self.ready(): raise ValueError('La voz local no está instalada. Ejecutá INSTALAR_VOZ.bat o usá el teclado.')
         with self.lock:
             self._sweep()
-            if len(self.sessions) >= MAX_SESSIONS: self.sessions.pop(next(iter(self.sessions)))
             try:
                 model, spk, Rec = self.models()
                 rec = Rec(model, RATE, spk) if spk is not None else Rec(model, RATE)
             except Exception as e:
                 self.error = 'No se pudo abrir el motor de voz local.'; raise ValueError(self.error) from None
+            if len(self.sessions) >= MAX_SESSIONS:
+                self.sessions.pop(min(self.sessions, key=lambda k: self.sessions[k]['t']))
+            self.error = None
             sid = secrets.token_urlsafe(12)
             self.sessions[sid] = {'rec': rec, 'kind': kind, 't': time.monotonic(), 'vectors': []}
             return {'sesion': sid, 'perfil': self.profile() is not None}
@@ -122,17 +140,20 @@ class Voice:
         if not text: return None
         out = {'texto': text}
         vec = res.get('spk')
-        if isinstance(vec, list) and vec:
+        if valid_vector(vec):
             if s['kind'] == 'enroll': s['vectors'].append([float(x) for x in vec]); out['muestras'] = len(s['vectors'])
             else:
                 p = self.profile()
                 if p:
-                    sim = cosine(p['vector'], vec); out['similitud'] = round(sim, 3); out['es_gonza'] = sim >= THRESHOLD
+                    sim = cosine(p['vector'], vec); limit = p.get('umbral', THRESHOLD)
+                    if not isinstance(limit, (int, float)) or not THRESHOLD_MIN <= limit <= THRESHOLD: limit = THRESHOLD
+                    out['similitud'] = round(sim, 3); out['umbral'] = limit; out['es_gonza'] = sim >= limit
         return out
 
     def feed(self, sid, pcm):
-        if not isinstance(pcm, (bytes, bytearray)) or len(pcm) > MAX_CHUNK or len(pcm) % 2: raise ValueError('Audio inválido.')
+        if not isinstance(pcm, (bytes, bytearray)) or not pcm or len(pcm) > MAX_CHUNK or len(pcm) % 2: raise ValueError('Audio inválido.')
         with self.lock:
+            self._sweep()
             s = self.sessions.get(sid)
             if not s: raise ValueError('La escucha terminó. Tocá el micrófono de nuevo.')
             s['t'] = time.monotonic()
@@ -148,6 +169,7 @@ class Voice:
 
     def stop(self, sid, save=False):
         with self.lock:
+            self._sweep()
             s = self.sessions.pop(sid, None)
         if not s: return {'finales': []}
         f = self._final(s, s['rec'].FinalResult())
@@ -164,18 +186,25 @@ def install(data, opener=urllib.request.urlopen, out=print):
     for name in (ASR_MODEL, SPK_MODEL):
         if (f / name).is_dir(): out('Ya estaba:', name); continue
         out('Descargando', name, '(puede tardar unos minutos)…')
-        tmp = f / (name + '.zip.part')
-        with opener(BASE_URL + name + '.zip', timeout=60) as r, tmp.open('wb') as w:
-            while True:
-                b = r.read(1 << 20)
-                if not b: break
-                w.write(b)
-        with zipfile.ZipFile(tmp) as z:
-            root = f.resolve()
-            for m in z.namelist():  # nunca fuera de la carpeta de voz
-                if not (f / m).resolve().is_relative_to(root): raise SystemExit('ZIP de modelo inválido. No se instala nada.')
-            z.extractall(f)
-        tmp.unlink(missing_ok=True)
+        # 3.1.3 (Gemini + VIERNES): se descarga y valida en una carpeta temporal; el modelo se publica recién al final.
+        with tempfile.TemporaryDirectory(prefix='.modelo-', dir=f) as staging:
+            stage = Path(staging); tmp = stage / 'modelo.zip.part'; root = (stage / name).resolve()
+            with opener(BASE_URL + name + '.zip', timeout=60) as r, tmp.open('wb') as w:
+                while True:
+                    b = r.read(1 << 20)
+                    if not b: break
+                    w.write(b)
+            try:
+                with zipfile.ZipFile(tmp) as z:
+                    for m in z.namelist():  # todo dentro de la carpeta del modelo (rutas resueltas de ambos lados)
+                        if not (stage / m).resolve().is_relative_to(root): raise SystemExit('ZIP de modelo inválido. No se instala nada.')
+                    if z.testzip() is not None: raise SystemExit('ZIP de modelo corrupto. Volvé a descargarlo.')
+                    z.extractall(stage)
+            except zipfile.BadZipFile:
+                raise SystemExit('ZIP de modelo incompleto o corrupto. Volvé a descargarlo.') from None
+            model = stage / name
+            if not model.is_dir() or not any(p.is_file() for p in model.rglob('*')): raise SystemExit('El ZIP no contiene el modelo esperado.')
+            model.rename(f / name)
         out('Listo:', name)
     out('Voz local instalada. Abrí Jarvis y tocá el micrófono: el audio ya no sale de la PC.')
     return True

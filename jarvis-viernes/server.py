@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='3.1.2'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='3.1.3'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MEM='Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.'; AGENTE='Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.';
 MAX_BODY=250000; MAX_CORE_BODY=400000; MAX_TEXT=60000  # 1.14: los lotes importados pueden pesar más que una orden
@@ -772,6 +772,8 @@ def make_handler(bridge,password=''):
                     threading.Thread(target=bridge.shutdown_callback,daemon=True).start();return
                 if self.path=='/api/shutdown':
                     if not bridge.shutdown_callback or data.get('confirm')!='APAGAR':raise Invalid('No disponible.')
+                    why=busy312(bridge)
+                    if why:raise Invalid(why.replace('reiniciá','apagá'))
                     if not bridge.lock.acquire(blocking=False):raise Invalid('Consulta en curso.')
                     self.reply(200,{'ok':True});threading.Thread(target=bridge.shutdown_callback,daemon=True).start();return
                 if self.path=='/api/presence': bridge.presence(data); return self.reply(200,{'ok':True})

@@ -218,7 +218,7 @@ class Http310(unittest.TestCase):
         s, js = self.call('/cap310.js'); self.assertEqual(s, 200); self.assertIn(b'/api/cap310', js)
         html = (ROOT / 'index.html').read_text(encoding='utf-8')
         for i in ('cap310', 'cap-files', 'cap-confirm', 'cap-exam-files', 'cap-results', 'src="/cap310.js"'): self.assertIn(i, html)
-        self.assertEqual(VERSION, '3.1.2')
+        self.assertEqual(VERSION, '3.1.3')
 
 
 if __name__ == '__main__': unittest.main()
