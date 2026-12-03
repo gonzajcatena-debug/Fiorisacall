@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='2.1.0'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='2.1.1'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MEM='Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.'; AGENTE='Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.';
 MAX_BODY=20000; MAX_CORE_BODY=400000; MAX_TEXT=4000  # 1.14: los lotes importados pueden pesar más que una orden
@@ -185,7 +185,7 @@ class Bridge:
         if k=='memoria': return MEM+' · dato que guardaste'
         return MEM+' · '+k
     FORGET_SAVED=re.compile(r'^(?:(?:jarvis|viernes)\s+)?(?:no guardes esto|no guardes eso|olvida esa respuesta|borra esa respuesta|no la guardes)$')
-    # 2.1.0: preguntas sobre la propia memoria (las contesta J.A.R.V.I.S. – V.I.E.R.N.E.S., no ChatGPT) y «¿qué hay de nuevo?» (Agente).
+    # 2.1.1: preguntas sobre la propia memoria (las contesta J.A.R.V.I.S. – V.I.E.R.N.E.S., no ChatGPT) y «¿qué hay de nuevo?» (Agente).
     SELF_MEMORY=re.compile(r'\b(?:estas|vas|podes|sabes|seguis)\b(?:\s+\w+){0,3}\s+(?:aprend\w*|guard\w*|record\w*|memoriz\w*)|\b(?:aprendes|guardas|recordas|memorizas)\b(?:\s+\w+){0,3}\s+(?:todo|toda|lo que|la informacion|las conversaciones)|\btenes memoria\b|\bte acordas de (?:todo|lo que)')
     NEWS=re.compile(r'^(?:(?:jarvis|viernes|agente)\s+)?(?:que hay de nuevo|que novedades hay|hay novedades|novedades|que paso mientras no estaba|resumen del dia|dame el resumen)$')
     SELF_ANSWER=('Sí, Gonza. Aprendo y guardo de tres maneras: 1) cuando ChatGPT me contesta algo que no sabía, guardo la respuesta y la próxima vez te respondo yo '
@@ -199,7 +199,7 @@ class Bridge:
             ok=bool(self.last_saved) and self.saved.forget(self.last_saved); self.last_saved=None
             return [{'answer':'Listo, borré esa respuesta de la '+MEM+'.' if ok else 'No hay una respuesta guardada reciente para borrar.','origin':MEM+' · borrado'}],''
         n=norm(q)
-        if self.SELF_MEMORY.search(n): return [{'answer':self.SELF_ANSWER,'origin':MEM+' · sobre mí'}],''  # 2.1.0: antes lo contestaba ChatGPT, mal (mensaje 75)
+        if self.SELF_MEMORY.search(n): return [{'answer':self.SELF_ANSWER,'origin':MEM+' · sobre mí'}],''  # 2.1.1: antes lo contestaba ChatGPT, mal (mensaje 75)
         if self.agent and self.NEWS.match(n): return [{'answer':self.agent.summary_text(),'origin':AGENTE}],''
         lines=[l.strip() for l in q.splitlines() if l.strip()] if '\n' in q else [q]
         parts=[];rest=[]
@@ -554,7 +554,7 @@ def make_handler(bridge,password=''):
                         try:info=up.inspect(target,VERSION,update_key())
                         except ValueError as e:raise Invalid(str(e)) from None
                         if not hmac.compare_digest(str(data.get('sha256','')).strip().lower(),info['sha256']):raise Invalid('El SHA-256 no coincide con el del paquete. No se instala nada.')
-                        if bridge.agent and bridge.agent.blocked_zip(target.name,info['sha256']):raise Invalid('El buzón anunció otro SHA-256 para este ZIP. No se instala nada: volvé a descargarlo.')  # 2.1.0
+                        if bridge.agent and bridge.agent.blocked_zip(target.name,info['sha256']):raise Invalid('El buzón anunció otro SHA-256 o hashes contradictorios para este ZIP. No se instala nada: verificá el anuncio.')  # 2.1.1
                         if data.get('automatic') is True and not info['signed']:
                             raise Invalid('La instalación automática requiere una firma verificada.')
                         if data.get('automatic') is not True and data.get('approve') is not True:

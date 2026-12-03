@@ -1,4 +1,4 @@
-"""2.1.0 (VIERNES): Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S. — «cartero» local SIN IA (mensajes 78, 79 y 80, orden de Gonza del 03/12).
+"""2.1.1 (VIERNES): Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S. — «cartero» local SIN IA (mensajes 78, 79 y 80, orden de Gonza del 03/12).
 
 Qué hace (cada función tiene su interruptor; si una falla, las demás siguen):
   buzon            avisa UNA sola vez cada mensaje nuevo del buzón de Drive sincronizado; detecta números repetidos; sugiere el siguiente número libre.
@@ -36,9 +36,9 @@ ZIPNAME = re.compile(r'JARVIS-VIERNES-[0-9][0-9A-Za-z._-]*?\.zip', re.I)
 HEX64 = re.compile(r'\b[0-9a-f]{64}\b')
 OFFER_EXT = {'.txt', '.eml', '.html', '.htm', '.md'}
 
-# Checklist de prueba de la 2.1.0 en la Lenovo (el agente recuerda en qué paso quedó Gonza).
+# Checklist de prueba de la 2.1.1 en la Lenovo (el agente recuerda en qué paso quedó Gonza).
 CHECKLIST = [
-    ('c1', 'Título de la ventana y pie dicen J.A.R.V.I.S. – V.I.E.R.N.E.S. 2.1.0'),
+    ('c1', 'Título de la ventana y pie dicen J.A.R.V.I.S. – V.I.E.R.N.E.S. 2.1.1'),
     ('c2', '«hola» responde con la etiqueta «Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · …»'),
     ('c3', 'Con la lectura activada, la voz dice «Jarvis Viernes» sin deletrear'),
     ('c4', '«¿estás aprendiendo y guardando toda la información?» lo contesta la memoria (etiqueta «sobre mí»), no ChatGPT'),
@@ -269,18 +269,32 @@ class Agent:
         best, _rejected = self.find_update()
         if not best: return 0
         name = best['name']; sha = best['sha256']; known = self.state['zips'].get(name)
-        if known and known.get('sha') == sha: return 0
-        anunciados = self.state['anuncios'].get(name.lower(), [])
-        estado = 'coincide' if sha in anunciados else ('NO COINCIDE' if anunciados else 'sin anuncio')
+        anunciados = set(self.state['anuncios'].get(name.lower(), []))
+        estado = ('conflicto' if len(anunciados) > 1 else
+                  'coincide' if sha in anunciados else 'NO COINCIDE' if anunciados else 'sin anuncio')
+        if known and known.get('sha') == sha and known.get('estado') == estado: return 0
         self.state['zips'][name] = {'sha': sha, 'version': best['version'], 'estado': estado, 'time': self.clock()}
-        if estado == 'NO COINCIDE':
-            self._event('actualizaciones', f'⚠ {name}: el SHA-256 NO COINCIDE', 'El ZIP no es el que anunció el buzón. No se ofrece instalar: puede estar incompleto o cambiado.',
-                        {'version': best['version'], 'archivo': name, 'sha256': sha, 'estado': estado}, key=f'zip:{name}:{sha}')
+        # Retirar avisos anteriores de este paquete: el estado puede cambiar al llegar el anuncio.
+        for e in self.state['events']:
+            if e['func'] in ('actualizaciones', 'indice') and (e.get('data', {}).get('archivo') == name or
+                    str(e.get('key') or '').startswith((f'zip:{name}:', f'indice:{name}:'))):
+                e['estado'] = 'descartado'
+                e['key'] = None
+        data = {'version': best['version'], 'archivo': name, 'sha256': sha, 'estado': estado}
+        if estado in ('NO COINCIDE', 'conflicto'):
+            txt = ('Hay varios SHA-256 anunciados para el mismo ZIP. Revisar y publicar una versión inequívoca.'
+                   if estado == 'conflicto' else 'El ZIP no es el que anunció el buzón. No se ofrece instalar.')
+            self._event('actualizaciones', f'⚠ {name}: {estado.upper()}', txt, data, key=f'zip:{name}:{sha}:{estado}')
+        elif estado == 'sin anuncio':
+            self._event('actualizaciones', f'Versión {best["version"]}: pendiente de verificar',
+                        'El buzón todavía no anunció su SHA-256. Compará el hash por un canal confiable antes de aprobar.',
+                        data, key=f'zip:{name}:{sha}:{estado}')
         else:
-            txt = ('SHA-256 ✔ coincide con el buzón.' if estado == 'coincide' else 'El buzón todavía no anunció su SHA-256: compará antes de aprobar.') + ' Listo para instalar.'
-            self._event('actualizaciones', f'Versión {best["version"]} lista para instalar', txt, {'version': best['version'], 'archivo': name, 'sha256': sha, 'estado': estado}, key=f'zip:{name}:{sha}')
+            self._event('actualizaciones', f'Versión {best["version"]} lista para instalar',
+                        'SHA-256 ✔ coincide con el buzón. Listo para instalar con aprobación local; el hash no prueba autoría.',
+                        data, key=f'zip:{name}:{sha}:{estado}')
             if self.state['enabled'].get('indice', True):
-                self._event('indice', f'Borrador del índice para la {best["version"]}', self.index_draft(best, estado), {'version': best['version']}, key=f'indice:{name}:{sha}')
+                self._event('indice', f'Borrador del índice para la {best["version"]}', self.index_draft(best, estado), data, key=f'indice:{name}:{sha}:{estado}')
         return 1
 
     def index_draft(self, info, estado):
@@ -291,7 +305,7 @@ class Agent:
     def blocked_zip(self, name, sha):
         """True si el buzón anunció otro SHA-256 para ese ZIP: el servidor no lo instala."""
         anunciados = self.state['anuncios'].get(str(name).lower(), [])
-        return bool(anunciados) and sha not in anunciados
+        return bool(anunciados) and (len(set(anunciados)) > 1 or sha not in anunciados)
 
     def do_ofertas(self):
         d = self.ofertas_dir()
@@ -359,7 +373,7 @@ class Agent:
         day = datetime.fromtimestamp(now).strftime('%Y-%m-%d'); paso = self.checklist_next()
         if paso and self.state['checklist'] and self.state.get('last_check_day') != day:
             self.state['last_check_day'] = day; n += 1
-            self._event('recordatorios', 'Checklist 2.1.0', f'Te quedaste en el paso {paso[0]}: {paso[1]}', key=f'check:{day}')
+            self._event('recordatorios', 'Checklist 2.1.1', f'Te quedaste en el paso {paso[0]}: {paso[1]}', key=f'check:{day}')
         return n
 
     def do_resumen(self):
@@ -389,7 +403,7 @@ class Agent:
             if cnt('recordatorios'): parts.append(f'{cnt("recordatorios")} recordatorio{"s" if cnt("recordatorios") > 1 else ""}')
             paso = self.checklist_next() if self.state['checklist'] else None
             txt = ('Novedades de las últimas 24 h: ' + '; '.join(parts) + '.') if parts else 'Sin novedades en las últimas 24 h.'
-            if paso: txt += f' Checklist 2.1.0: seguís en el paso {paso[0]}.'
+            if paso: txt += f' Checklist 2.1.1: seguís en el paso {paso[0]}.'
             nn = self.next_number()
             if nn: txt += f' Próximo número libre del buzón: {nn}.'
             return txt
