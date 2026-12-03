@@ -46,7 +46,7 @@ OFFER_EXT = {'.txt', '.eml', '.html', '.htm', '.md'}
 
 # Checklist de prueba de la 3.0.1 en la Lenovo (el agente recuerda en qué paso quedó Gonza).
 CHECKLIST = [
-    ('c1', 'Título de la ventana y pie dicen J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.1.3'),
+    ('c1', 'Título de la ventana y pie dicen J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.1.4'),
     ('c2', '«hola» responde con la etiqueta «Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · …»'),
     ('c3', 'Con la lectura activada, la voz dice «Jarvis Viernes» sin deletrear'),
     ('c4', '«¿estás aprendiendo y guardando toda la información?» lo contesta la memoria (etiqueta «sobre mí»), no ChatGPT'),

@@ -4,11 +4,14 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from secure109 import Vault
 import lanzador114 as L
 import server as S
 import voz312
 from server import Bridge, LocalStore, ThreadingHTTPServer, make_handler, VERSION
+from test_310 import CAP, rec
+EXAM = rec('GEN-X0001', '¿Cuál es la capital de Perú?', 'Lima', uso='examen')
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,7 +21,7 @@ class Instancia312(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup); self.d = Path(self.tmp.name)
 
     def test_archivo_de_instancia(self):
-        L.write_instance(self.d, {'pid': 4242, 'version': '3.1.3'}); self.assertEqual(L.instance_info(self.d)['pid'], 4242)
+        L.write_instance(self.d, {'pid': 4242, 'version': '3.1.4'}); self.assertEqual(L.instance_info(self.d)['pid'], 4242)
         L.clear_instance(self.d, 1); self.assertIsNotNone(L.instance_info(self.d))  # otro pid: no lo borra
         L.clear_instance(self.d, 4242); self.assertIsNone(L.instance_info(self.d))
         (self.d / L.INSTANCE_FILE).write_text('{roto'); self.assertIsNone(L.instance_info(self.d))
@@ -79,7 +82,7 @@ class Instancia312(unittest.TestCase):
     def test_abre_el_que_ya_corre(self):
         orig = (L.active, L.start_server); L.active = lambda *a, **k: ('http://127.0.0.1:1/', 'pw')
         L.start_server = lambda *a: self.fail('no debe arrancar otro servidor')
-        try: self.assertEqual(L.open_or_start(self.d, None, '3.1.3', None), ('http://127.0.0.1:1/', 'pw'))
+        try: self.assertEqual(L.open_or_start(self.d, None, '3.1.4', None), ('http://127.0.0.1:1/', 'pw'))
         finally: L.active, L.start_server = orig
 
     def test_timeout_mas_largo_y_textos(self):
@@ -110,11 +113,11 @@ class Http312(unittest.TestCase):
         except HTTPError as e: return e.code, json.loads(e.read())
 
     def test_version_y_archivos(self):
-        self.assertEqual(VERSION, '3.1.3')
+        self.assertEqual(VERSION, '3.1.4')
         for f in ('comandos312.js', 'voz312.js', 'panel312.js'):
             s, js = self.call('/' + f); self.assertEqual(s, 200); self.assertTrue(js)
         s, html = self.call('/'); html = html.decode()
-        for x in ('VERSIÓN 3.1.3', '/comandos312.js', '/voz312.js', '/panel312.js', 'id="app312-restart"', 'id="voz312"', 'id="claude312-connect"', 'id="orbe312-allow"'):
+        for x in ('VERSIÓN 3.1.4', '/comandos312.js', '/voz312.js', '/panel312.js', 'id="app312-restart"', 'id="voz312"', 'id="claude312-connect"', 'id="orbe312-allow"'):
             self.assertIn(x, html)
         self.assertNotIn('checked', html[html.index('id="orbe312-allow"') - 40:html.index('id="orbe312-allow"') + 40])  # modo orbe apagado por defecto
 
@@ -130,6 +133,47 @@ class Http312(unittest.TestCase):
         finally: L.spawn_launcher = orig
         self.assertEqual(s, 200); self.assertEqual(spawned, [['--esperar']]); self.assertTrue(done.wait(3))
         self.assertTrue(self.call('/api/app312')[1]['escritorio'])
+
+    def test_314_gana_el_trabajo_y_el_cierre_se_rechaza(self):
+        from server import cap310_action
+        self.b.saber.stage_add(CAP, 'CAPACITACION-PRUEBA-1.jsonl')
+        gate = threading.Event(); real = self.b.saber.resume
+        self.b.saber.resume = lambda: (gate.wait(5), real())
+        cap310_action(self.b, {'action': 'approve', 'confirm': 'IMPORTAR'})  # trabajo admitido primero
+        done = threading.Event(); self.b.shutdown_callback = done.set
+        for path, conf in (('/api/restart', 'REINICIAR'), ('/api/shutdown', 'APAGAR')):
+            s, x = self.call(path, {'confirm': conf}); self.assertEqual(s, 400); self.assertIn('importación', x['error'])
+        self.assertFalse(done.is_set()); gate.set()
+
+    def test_314_gana_el_cierre_y_el_trabajo_se_rechaza(self):
+        from server import cap310_action, reserve_close, Invalid
+        self.b.saber.stage_add(CAP, 'CAPACITACION-PRUEBA-1.jsonl'); self.b.saber.exam_add(EXAM, 'EXAMEN-RESERVADO-1.jsonl')
+        self.assertIsNone(reserve_close(self.b))  # cierre reservado primero
+        for data in ({'action': 'approve', 'confirm': 'IMPORTAR'}, {'action': 'exam_run', 'label': 'antes'}, {'action': 'resume'}):
+            with self.assertRaises(Invalid) as e: cap310_action(self.b, data)
+            self.assertIn('cerrando', str(e.exception))
+        self.assertFalse(self.b.saber.importing); self.assertIsNone(self.b.saber.exam_running); self.assertIsNone(getattr(self.b.saber, 'api_job', None))
+
+    def test_314_carrera_nunca_admite_los_dos(self):
+        from server import cap310_action, reserve_close, release_close, Invalid
+        for _ in range(60):
+            sab = self.b.saber; sab.api_job = None; sab.closing = False
+            sab.stage_add(CAP, 'CAPACITACION-PRUEBA-1.jsonl') if not sab.stage else None
+            hold = threading.Event(); orig = sab.resume; sab.resume = lambda: hold.wait(5)
+            res = {}; go = threading.Barrier(2)
+            def job():
+                go.wait()
+                try: cap310_action(self.b, {'action': 'approve', 'confirm': 'IMPORTAR'} if not sab.stage.get('approved') else {'action': 'resume'}); res['job'] = True
+                except Invalid: res['job'] = False
+            def close():
+                go.wait(); res['close'] = reserve_close(self.b) is None
+            t1 = threading.Thread(target=job); t2 = threading.Thread(target=close); t1.start(); t2.start(); t1.join(); t2.join()
+            self.assertNotEqual(res['job'], res['close'], res)  # exactamente uno gana
+            hold.set(); sab.resume = orig
+            for _ in range(100):
+                if not getattr(sab, 'api_job', None): break
+                time.sleep(.01)
+            release_close(self.b)
 
     def test_apagar_tambien_espera_importacion(self):
         done = threading.Event(); self.b.shutdown_callback = done.set; self.b.saber.importing = True

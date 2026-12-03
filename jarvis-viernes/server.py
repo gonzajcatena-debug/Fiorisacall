@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='3.1.3'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='3.1.4'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MEM='Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.'; AGENTE='Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.';
 MAX_BODY=250000; MAX_CORE_BODY=400000; MAX_TEXT=60000  # 1.14: los lotes importados pueden pesar más que una orden
@@ -136,6 +136,7 @@ def cap310_action(bridge,data):
     try:
         with sab.lock:
             if a=='preview': return sab.preview()
+            if getattr(sab,'closing',False): raise ValueError('Jarvis se está cerrando o reiniciando. Esperá a que vuelva a abrir y probá de nuevo.')
             if getattr(sab,'api_job',None) or sab.importing or sab.exam_running:
                 raise ValueError('Hay una importación o examen en curso.')
             def launch(kind, work):
@@ -408,8 +409,24 @@ def busy312(bridge):
     """3.1.2: motivo por el que no conviene reiniciar ahora (importación/examen en curso), o None."""
     sab=bridge.saber
     if sab and (getattr(sab,'api_job',None) or sab.importing or sab.exam_running):
-        return 'Hay una importación o un examen en curso. Esperá a que termine (o pausalo) y después reiniciá.'
+        return 'Hay una importación o un examen en curso. Esperá a que termine y después reiniciá.'
     return None
+
+def reserve_close(bridge):
+    """3.1.4 (hallazgo de J.A.R.V.I.S., mensaje 157): el cierre y el inicio de una importación/examen se reservan con el MISMO
+    candado (sab.lock). Si gana el trabajo, el cierre se rechaza; si gana el cierre, el trabajo se rechaza. Nunca los dos."""
+    sab=bridge.saber
+    if not sab: return None
+    with sab.lock:
+        why=busy312(bridge)
+        if why: return why
+        sab.closing=True
+    return None
+
+def release_close(bridge):
+    sab=bridge.saber
+    if sab:
+        with sab.lock: sab.closing=False
 
 def claude312(bridge):
     """Estado de la conexión de V.I.E.R.N.E.S. (Claude por la suscripción) con el paso que falta, en criollo."""
@@ -639,14 +656,15 @@ def make_handler(bridge,password=''):
                 if self.path=='/api/restart':
                     # 3.1.2: «Reiniciar Jarvis» sin reiniciar la PC. Apaga este servidor y vuelve a abrir el icono, que espera el candado.
                     if not bridge.shutdown_callback or not isinstance(data,dict) or data.get('confirm')!='REINICIAR':raise Invalid('Reiniciar solo funciona en la aplicación de escritorio.')
-                    why=busy312(bridge)
+                    why=reserve_close(bridge)
                     if why:raise Invalid(why)
-                    if not bridge.lock.acquire(blocking=False):raise Invalid('Hay una consulta en curso. Esperá y probá de nuevo.')
+                    if not bridge.lock.acquire(blocking=False):
+                        release_close(bridge);raise Invalid('Hay una consulta en curso. Esperá y probá de nuevo.')
                     try:
                         from lanzador114 import spawn_launcher
                         spawn_launcher(['--esperar'])
                     except Exception:
-                        bridge.lock.release();raise Invalid('No se pudo programar el reinicio. Usá «Apagar» y abrí el icono de nuevo.') from None
+                        bridge.lock.release();release_close(bridge);raise Invalid('No se pudo programar el reinicio. Usá «Apagar» y abrí el icono de nuevo.') from None
                     self.reply(200,{'ok':True,'message':'Reiniciando. La ventana se vuelve a abrir sola en menos de un minuto.'})
                     threading.Thread(target=bridge.shutdown_callback,daemon=True).start();return
                 if self.path=='/api/core':
@@ -766,15 +784,19 @@ def make_handler(bridge,password=''):
                         plan={'root':str(ROOT),'data':str(d),'backup':last['backup'],'previous':last['previous'],'current':VERSION}
                         args=['--volver']
                     plan_path=d/'updates'/'plan.json';atomic_write(plan_path,json.dumps(plan).encode())
-                    if not bridge.lock.acquire(blocking=False):raise Invalid('Hay una consulta en curso. Esperá y probá de nuevo.')
+                    why=reserve_close(bridge)  # 3.1.4: tampoco se instala en medio de una importación o examen
+                    if why:raise Invalid(why.replace('reiniciá','actualizá'))
+                    if not bridge.lock.acquire(blocking=False):
+                        release_close(bridge);raise Invalid('Hay una consulta en curso. Esperá y probá de nuevo.')
                     up.spawn(args+[str(plan_path)])
                     self.reply(200,{'ok':True,'message':'Instalando. Jarvis se va a cerrar y volver a abrir solo (puede tardar hasta 2 minutos en la Lenovo).'})
                     threading.Thread(target=bridge.shutdown_callback,daemon=True).start();return
                 if self.path=='/api/shutdown':
                     if not bridge.shutdown_callback or data.get('confirm')!='APAGAR':raise Invalid('No disponible.')
-                    why=busy312(bridge)
+                    why=reserve_close(bridge)
                     if why:raise Invalid(why.replace('reiniciá','apagá'))
-                    if not bridge.lock.acquire(blocking=False):raise Invalid('Consulta en curso.')
+                    if not bridge.lock.acquire(blocking=False):
+                        release_close(bridge);raise Invalid('Consulta en curso.')
                     self.reply(200,{'ok':True});threading.Thread(target=bridge.shutdown_callback,daemon=True).start();return
                 if self.path=='/api/presence': bridge.presence(data); return self.reply(200,{'ok':True})
                 if self.path=='/api/reviews':

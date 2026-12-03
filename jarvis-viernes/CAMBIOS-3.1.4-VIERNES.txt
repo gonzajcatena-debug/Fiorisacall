@@ -1,0 +1,17 @@
+J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.1.4 — base: 3.1.3 (SHA 127698ff…3bcd, revisada por J.A.R.V.I.S. en el mensaje 157)
+Incluye TODO lo de la 3.1.2 y la 3.1.3 (ver sus CAMBIOS).
+
+ÚNICO CAMBIO: carrera entre cerrar y empezar un trabajo (hallazgo de J.A.R.V.I.S., mensaje 157)
+- Antes: Reiniciar/Apagar miraban si había importación o examen y DESPUÉS cerraban, con otro candado.
+  Si justo en ese instante empezaba una importación o un examen, podían pasar las dos cosas.
+- Ahora: el cierre se RESERVA con el mismo candado que admite importaciones y exámenes.
+  Si gana el trabajo, Reiniciar/Apagar se niega («Hay una importación o un examen en curso»).
+  Si gana el cierre, el trabajo se niega («Jarvis se está cerrando o reiniciando»). Nunca los dos.
+- Lo mismo para «Aprobar e instalar» una actualización (tampoco se instala en medio de una importación).
+- Si el cierre no se puede completar (consulta en curso o falla al programar el reinicio), la reserva se libera.
+
+PRUEBAS
+- 294 OK (3 nuevas: gana el trabajo, gana el cierre, y 60 carreras simultáneas: siempre gana exactamente uno).
+  Corrida 3 veces seguidas: OK. Sin el arreglo, 2 de las 3 pruebas nuevas fallan (comprobado).
+- Navegador 19/19 y micrófono simulado 6/6 OK.
+- NO PROBADO AQUÍ: micrófono real, Vosk real, Windows. Checklist de la Lenovo de J.A.R.V.I.S.
