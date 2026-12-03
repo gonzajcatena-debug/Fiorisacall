@@ -8,6 +8,21 @@ def norm(s):
     s = unicodedata.normalize('NFKD', s.lower()); s = ''.join(c for c in s if not unicodedata.combining(c))
     return re.sub(r'\s+', ' ', re.sub(r'[^a-z0-9 ]+', ' ', s)).strip()
 
+def estructura(x):
+    """Forma del ejercicio sin los datos: AST de Python con constantes reemplazadas, o SQL con literales reemplazados."""
+    import ast
+    q = x['pregunta']
+    if x['validacion']['metodo'] == 'python' and q.startswith('¿Qué imprime este código de Python?\n'):
+        t = ast.parse(q.split('\n', 1)[1])
+        for n in ast.walk(t):
+            if isinstance(n, ast.Constant): n.value = 0
+            if isinstance(n, ast.JoinedStr): n.values = []
+        return 'PY|' + ast.dump(t)
+    if x['validacion']['metodo'] == 'sql':
+        m = re.search(r'Consulta: (.*)  \(comprobada', x['explicacion'])
+        return 'SQL|' + re.sub(r"'[^']*'|\b\d+\b", '?', m.group(1))
+    return None
+
 def fmt(x):
     from generar310 import fmt as f
     return f(x)
@@ -39,6 +54,14 @@ def main(out):
             res = con.execute(m.group(1)).fetchall(); con.close(); sq += 1
             ans = '; '.join(', '.join(fmt(v) if isinstance(v, (int, float)) else str(v) for v in row) for row in res) or '(sin filas)'
             if ans != x['respuesta']: errores.append(f'{x["id"]}: SQL distinto')
+    ec = {estructura(x) for x in regs.get('capacitacion', [])} - {None}
+    tipos = {}
+    for x in regs.get('examen', []):
+        e = estructura(x); t = x.get('examen_tipo', '-')
+        k = (t, 'comparte estructura' if e in ec else ('estructura propia' if e else 'sin estructura de código'))
+        tipos[k] = tipos.get(k, 0) + 1
+        if t == 'estructura_nueva' and e in ec: errores.append(f'{x["id"]}: «estructura nueva» que existe en capacitación')
+    for k in sorted(tipos): print(f'Examen {k[0]} · {k[1]}: {tipos[k]}')
     print(f'Registros: {len(todos)} | re-ejecutados Python: {py} | SQL: {sq} | errores: {len(errores)}')
     for e in errores[:30]: print(' -', e)
     return not errores
