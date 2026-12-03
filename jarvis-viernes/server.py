@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='3.0.5'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='3.1.0'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MEM='Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.'; AGENTE='Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.';
 MAX_BODY=250000; MAX_CORE_BODY=400000; MAX_TEXT=60000  # 1.14: los lotes importados pueden pesar más que una orden
@@ -128,9 +128,41 @@ def validate(data):
     except (ValueError,TypeError): raise Invalid('Identificador inválido.') from None
     return q.strip(),target,collab,ident
 
+def cap310_action(bridge,data):
+    """3.1.0: capacitación. Importar y examinar corren en segundo plano; el estado se consulta con GET /api/cap310."""
+    sab=bridge.saber
+    if not sab or not isinstance(data,dict): raise Invalid('Memoria cifrada no disponible.')
+    a=data.get('action'); text=data.get('text'); name=str(data.get('name') or '')[:120]
+    try:
+        if a=='stage': return sab.stage_add(text,name)
+        if a=='preview': return sab.preview()
+        if a=='cancel': return sab.cancel()
+        if a=='remove': return sab.remove_all(data.get('confirm'))
+        if a=='exam_add': return sab.exam_add(text,name)
+        if a=='exam_clear': sab.exam_clear(); return {'ok':True}
+        if a in ('approve','resume'):
+            if a=='approve':
+                with sab.lock:
+                    if data.get('confirm')!='IMPORTAR': raise ValueError('Para aprobar escribí IMPORTAR.')
+                    if not sab.stage or not sab.stage['records']: raise ValueError('No hay ejercicios en la vista previa.')
+                    sab.stage['approved']=True; sab.stage['include_pending']=data.get('include_pending') is True; sab._save_stage()
+            threading.Thread(target=sab.resume,daemon=True).start(); return {'ok':True,'importando':True}
+        if a=='exam_run':
+            label=data.get('label')
+            if label not in ('antes','despues','control'): raise ValueError('Etiqueta inválida.')
+            if not sab.exam_stage: raise ValueError('Primero cargá los archivos del examen reservado.')
+            def responder(q):
+                r=bridge.readonly_answer(q); return r[0] if r else None
+            def run():
+                try: sab.exam_run(label,responder)
+                except ValueError: pass
+            threading.Thread(target=run,daemon=True).start(); return {'ok':True,'examen':label}
+    except ValueError as e: raise Invalid(str(e)) from None
+    raise Invalid('Acción inválida.')
+
 class Bridge:
     def __init__(self,store,providers):
-        self.store=store; self.providers=providers; self.lock=threading.Lock(); self.presence_lock=threading.Lock(); self.presences={}; self.partial_lock=threading.Lock(); self.partial=None; self.review_queue=None; self.core=None; self.saved=None; self.jobs=None; self.agent=None; self.shutdown_callback=None
+        self.store=store; self.providers=providers; self.lock=threading.Lock(); self.presence_lock=threading.Lock(); self.presences={}; self.partial_lock=threading.Lock(); self.partial=None; self.review_queue=None; self.core=None; self.saved=None; self.saber=None; self.jobs=None; self.agent=None; self.shutdown_callback=None
         if isinstance(store,LocalStore) and store.vault is not None:
             from cola111 import ReviewQueue
             from core114 import Core  # 1.14 VIERNES: mismo archivo cifrado que 1.13 (lo aprendido se conserva)
@@ -140,6 +172,8 @@ class Bridge:
             self.saved=SavedAnswers(Path(store.path).parent/'respuestas115.enc',store.vault)
             from jobhunter202 import JobHunter  # 2.0.3: Job Hunter dentro de Jarvis (modo práctica, cifrado)
             self.jobs=JobHunter(Path(store.path).parent/'jobhunter202.enc',store.vault,ROOT/'PERFIL-GONZA.json')
+            from saber310 import Saber  # 3.1.0: capacitación importada (JSONL de J.A.R.V.I.S. y V.I.E.R.N.E.S.), cifrada y aparte
+            self.saber=Saber(Path(store.path).parent,store.vault)
         self.last_saved=None
         from router300 import Router
         self.router300=Router(self)
@@ -208,6 +242,10 @@ class Bridge:
         tool = run(q)
         if tool:
             return tool[0], MEM+' · herramienta local'
+        if self.saber:  # 3.1.0: ejercicios de capacitación aprobados por Gonza (contenido de maestros, no datos privados)
+            hit = self.saber.answer(q)
+            if hit:
+                return hit[0], MEM+' · capacitación ('+hit[1]['materia']+')'
         if self.core is None:
             return None
         from core114 import LIST_FACTS, WHY, CORRECTION
@@ -239,6 +277,8 @@ class Bridge:
             if hit:
                 when=time.strftime('%d/%m',time.localtime(hit['time']))
                 parts.append({'answer':hit['a'],'origin':MEM+' · guardado de ChatGPT el '+when,'saved_key':hit['key']});continue
+            cap=self.saber.answer(line) if self.saber else None  # 3.1.0: capacitación importada
+            if cap: parts.append({'answer':cap[0],'origin':MEM+' · capacitación ('+cap[1]['materia']+')'});continue
             rest.append(line)
         return parts,'\n'.join(rest)
     def start(self,data):
@@ -426,8 +466,8 @@ def make_handler(bridge,password=''):
             if self.path.startswith('/entrar?'): return self.enter()
             if not self.authorized(): return
             if self.path=='/core.png': return self.reply(200,(ROOT/'core.png').read_bytes(),'image/png',cache='private, max-age=86400')  # 1.1.1: la imagen (1,9 MB) no se vuelve a descargar en cada recarga
-            if self.path in ('/','/index.html','/app.js','/learn114.js','/jobs202.js','/agente210.js','/nube213.js','/style.css'):
-                name='index.html' if self.path=='/' else self.path[1:]; typ={'index.html':'text/html','app.js':'application/javascript','learn114.js':'application/javascript','jobs202.js':'application/javascript','nube213.js':'application/javascript','agente210.js':'application/javascript','style.css':'text/css'}[name]
+            if self.path in ('/','/index.html','/app.js','/learn114.js','/jobs202.js','/agente210.js','/nube213.js','/cap310.js','/style.css'):
+                name='index.html' if self.path=='/' else self.path[1:]; typ={'index.html':'text/html','app.js':'application/javascript','learn114.js':'application/javascript','jobs202.js':'application/javascript','nube213.js':'application/javascript','agente210.js':'application/javascript','cap310.js':'application/javascript','style.css':'text/css'}[name]
                 return self.reply(200,(ROOT/name).read_bytes(),typ+'; charset=utf-8')
             if self.path=='/api/status': return self.reply(200,{'version':VERSION,'plan':getattr(bridge.providers,'single_agent',False),'demo':bridge.providers.demo,'ready':bridge.providers.ready() or bridge.core is not None,'chatgpt_connected':bridge.chatgpt_connected(),'provider_ready':bridge.providers.ready(),'route300_status':bridge.router300.statuses(),'model':getattr(bridge.providers,'model',None),'core':bridge.core is not None,'storage':'firestore' if isinstance(bridge.store,CloudStore) else 'sqlite'})
             if self.path=='/api/core': return self.reply(200,{'enabled':bridge.core is not None,**(bridge.core.stats() if bridge.core else {})})
@@ -451,6 +491,9 @@ def make_handler(bridge,password=''):
                 return self.reply(404,{'error':'No encontrado.'})
             if self.path=='/api/memory/saved': return self.reply(200,{'items':bridge.saved.catalog() if bridge.saved else [],**(bridge.saved.stats() if bridge.saved else {'saved_answers':0})})
             if self.path=='/api/core/catalog': return self.reply(200,bridge.core.catalog() if bridge.core else {'intents':[],'facts':[],'unknown':[]})
+            if self.path=='/api/cap310':
+                if not bridge.saber: return self.reply(200,{'enabled':False})
+                return self.reply(200,{'enabled':True,**bridge.saber.progress(),**bridge.saber.preview()})
             if self.path=='/api/core/lotes':
                 from lotes114 import bundled
                 return self.reply(200,{'lotes':bundled(ROOT)})
@@ -481,13 +524,14 @@ def make_handler(bridge,password=''):
             self.reply(404,{'error':'No encontrado.'})
         def do_POST(self):
             if not self.authorized(): return
-            if self.path not in ('/api/chat','/api/presence','/api/clear','/api/reviews','/api/core','/api/shutdown','/api/launch-ticket','/api/device/forget','/api/update/apply','/api/update/revert','/api/provider','/api/route-rating','/api/memory','/api/jobs','/api/agent'): return self.reply(404,{'error':'No encontrado.'})
+            if self.path not in ('/api/chat','/api/presence','/api/clear','/api/reviews','/api/core','/api/shutdown','/api/launch-ticket','/api/device/forget','/api/update/apply','/api/update/revert','/api/provider','/api/route-rating','/api/memory','/api/jobs','/api/agent','/api/cap310'): return self.reply(404,{'error':'No encontrado.'})
             origin=self.headers.get('Origin');host=self.headers.get('Host');
             if self.headers.get_content_type()!='application/json' or self.headers.get('Sec-Fetch-Site')=='cross-site' or (origin and origin not in ('http://'+host,'https://'+host)): return self.reply(415,{'error':'Origen o formato no permitido.'})
             try:
                 n=int(self.headers.get('Content-Length','0'))
-                if n<1 or n>(MAX_CORE_BODY if self.path in ('/api/core','/api/jobs') else MAX_BODY): return self.reply(413,{'error':'Solicitud demasiado grande o vacía.'})
+                if n<1 or n>(MAX_CORE_BODY if self.path in ('/api/core','/api/jobs','/api/cap310') else MAX_BODY): return self.reply(413,{'error':'Solicitud demasiado grande o vacía.'})
                 data=json.loads(self.rfile.read(n))
+                if self.path=='/api/cap310': return self.reply(200,cap310_action(bridge,data))
                 if self.path=='/api/core':
                     if not bridge.core or not isinstance(data,dict):raise Invalid('Memoria cifrada no disponible.')
                     action=data.get('action')

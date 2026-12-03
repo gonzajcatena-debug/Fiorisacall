@@ -1,0 +1,39 @@
+J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.1.0 — CAMBIOS (V.I.E.R.N.E.S., por orden de Gonza; base: 3.0.5 con doble OK)
+
+Primera entrega de capacidad de aprendizaje (versionado del mensaje 109: 3.1.0).
+
+NUEVO: panel «📚 Capacitación 3.1.0» (debajo de Aprendizaje)
+1. Importar ejercicios (archivos CAPACITACION-*.jsonl de J.A.R.V.I.S. y V.I.E.R.N.E.S.)
+   - Vista previa antes de importar: total, verificados por máquina, pendientes de revisión, nuevos, por materia,
+     renglones rechazados con el motivo y una muestra. No entra nada hasta escribir IMPORTAR.
+   - Por defecto entran solo los verificados (validacion.ok = true). Los pendientes de revisión de J.A.R.V.I.S. entran solo si
+     Gonza marca la casilla.
+   - Un archivo o registro de EXAMEN se rechaza siempre: el examen nunca se guarda en la memoria.
+   - Se guarda CIFRADO en saber310.enc (aparte de lo que enseña Gonza y de las respuestas guardadas de ChatGPT).
+   - Importación por tandas de 250 con avance guardado: si se corta (luz, cierre), «Retomar importación» sigue desde donde quedó,
+     sin duplicar (por id). Reimportar el mismo archivo no duplica.
+   - «Borrar todos los ejercicios importados» con la palabra BORRAR.
+2. Recuperación semántica local (sin internet ni modelos): TF-IDF de palabras y trigramas de letras.
+   - Responde reformulaciones («decime la capital de …», sin signos, sin acentos).
+   - Prudente: si la pregunta tiene números, operadores, textos entre comillas, siglas o código, tienen que coincidir EN ORDEN con
+     el ejercicio aprendido; y todas las palabras con contenido de la pregunta tienen que estar en el ejercicio. Si no, se abstiene
+     (no contesta el resultado de otro ejercicio con otros datos).
+   - Se usa en el chat (ruta J.A.R.V.I.S. – V.I.E.R.N.E.S. / memoria) y en el buzón de solo lectura de la 3.0.5.
+     Origen visible: «Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · capacitación (materia)».
+3. Examen reservado antes / después
+   - Se cargan los EXAMEN-RESERVADO-*.jsonl SOLO en memoria RAM; se corren con la memoria local (sin ChatGPT ni Claude), sin
+     mostrar respuestas; al terminar el examen se descarta de la RAM.
+   - Se guardan solo los conteos (cifrados): aciertos, errores y abstenciones por materia y por tipo de pregunta
+     (transferencia, estructura_nueva, dato_nuevo), más cuántas preguntas del examen estaban en la memoria (debe ser 0).
+
+Archivos: saber310.py, cap310.js (nuevos); server.py, index.html, style.css, agente210.py (checklist), tests.
+Pruebas: tests/test_310.py (18). Suite completa 256 OK (1 omitida por el CV).
+
+PRUEBA PILOTO (perfil de prueba, con los 6.500 reales de la R2):
+- Piloto de 40 (5 por materia): vista previa y aprobación correctas; un archivo de examen se rechaza.
+- 5.000 en vista previa en 0,3 s; 3.581 verificados importados en ~4 s; archivo cifrado de 1,9 MB.
+- Recuerda lo aprendido: 5.000/5.000 de la capacitación (también 111/111 capitales reformuladas). 0,1 ms por pregunta.
+- Examen reservado: ANTES 0/1.500; DESPUÉS 0/1.500 con 0 errores y 1.500 abstenciones; con los pendientes también: 3/1.500, 0 errores.
+  Lectura honesta: el examen está hecho para NO repetir la capacitación (datos y estructuras nuevas). La memoria de la 3.1.0
+  recuerda y reconoce reformulaciones, pero no resuelve ejercicios nuevos: eso requiere calcular o razonar (herramientas o un
+  modelo generativo). Lo importante para la seguridad: 0 respuestas equivocadas (antes de los ajustes daba 9 de 1.500 y se corrigieron).
