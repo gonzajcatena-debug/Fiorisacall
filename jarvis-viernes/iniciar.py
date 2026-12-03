@@ -42,7 +42,13 @@ def main():
         import actualizador114 as up
         from agente210 import Agent
         key=data/'update-public.key'
-        bridge.agent=Agent(data,vault,VERSION,jobs=bridge.jobs,find_update=lambda:up.find(data,VERSION,key.read_bytes() if key.is_file() else None))
+        # 3.0.4: V.I.E.R.N.E.S. le pregunta a la IA propia por el buzón; contesta SOLO la memoria/herramientas locales.
+        def responder(q):
+            # Si hay una consulta en curso, el agente lo intenta en la próxima vuelta (no responde a medias).
+            if not bridge.lock.acquire(timeout=20):raise TimeoutError()
+            try:return bridge.readonly_answer(q)
+            finally:bridge.lock.release()
+        bridge.agent=Agent(data,vault,VERSION,jobs=bridge.jobs,find_update=lambda:up.find(data,VERSION,key.read_bytes() if key.is_file() else None),responder=responder)
         bridge.agent.start()
     except Exception as e:print('Agente no iniciado:',e.__class__.__name__,flush=True)
     # Local-only. Remote access requires a separately authenticated private HTTPS proxy.

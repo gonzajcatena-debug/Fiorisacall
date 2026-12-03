@@ -15,7 +15,7 @@ class Dictado303(unittest.TestCase):
         self.assertIn('reinicios.length<6', self.app)
     def test_limite_60000(self):
         from server import MAX_TEXT, MAX_BODY, VERSION
-        self.assertEqual(MAX_TEXT, 60000); self.assertGreaterEqual(MAX_BODY, MAX_TEXT * 4); self.assertEqual(VERSION, '3.0.3')
+        self.assertEqual(MAX_TEXT, 60000); self.assertGreaterEqual(MAX_BODY, MAX_TEXT * 4); self.assertEqual(VERSION, '3.0.4')
         self.assertIn('id="question" rows="3" maxlength="60000"', self.html)
 
 if __name__ == '__main__': unittest.main()

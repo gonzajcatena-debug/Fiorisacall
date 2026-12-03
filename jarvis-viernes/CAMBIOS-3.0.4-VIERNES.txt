@@ -1,0 +1,44 @@
+JARVIS-VIERNES 3.0.4 (autora: V.I.E.R.N.E.S.) — sobre la 3.0.3 (mensaje 110), orden de Gonza del 03/12
+
+1. V.I.E.R.N.E.S. (Claude) responde con el PLAN de Claude de Gonza, sin API paga (claude304.py)
+   - Usa el programa oficial Claude Code con la sesión de la cuenta de Claude de Gonza. Igual que ChatGPT, recibe SOLO la pregunta actual.
+   - La pregunta va por la entrada estándar (no por la línea de comandos), con hasta 60.000 caracteres.
+   - Sin herramientas (--tools ""), 1 turno, sin MCP (--strict-mcp-config), en una carpeta vacía: no lee, escribe ni ejecuta nada en la PC.
+   - Entorno filtrado: nunca pasan ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_CODE_USE_*, AWS_*, GOOGLE_* ni AZURE_*. Así Claude Code no puede cobrar por API.
+   - Queda habilitada solo después de CONECTAR_CLAUDE.bat. El .bat:
+     a) instala Claude Code desde claude.ai, si falta y Gonza escribe INSTALAR;
+     b) abre Claude para iniciar sesión con /login;
+     c) prueba una consulta real; si responde, escribe claude304.json en la carpeta de datos.
+     DESCONECTAR_CLAUDE.bat la deshabilita.
+   - En el selector de IA, «V.I.E.R.N.E.S.» usa el plan. «Automático» también puede elegirla, porque no tiene costo extra. Sin conexión: abstención, no pasa a otra IA. «Solo memoria» la bloquea.
+   - La API paga de Anthropic sigue deshabilitada como en la 3.0.x y no se usa si el plan está conectado.
+   - Errores con motivo claro, de textos fijos: sin sesión → «Ejecutá CONECTAR_CLAUDE.bat»; límite del plan; sin internet; tardó más de 3 min. No se reintenta ni se cambia de IA.
+
+2. V.I.E.R.N.E.S. le pregunta a la IA propia por el buzón (nueva función del agente: «Preguntas de V.I.E.R.N.E.S. a la IA»)
+   - Lee «JV-CORE - PREGUNTAS - <etiqueta>.txt»: una pregunta por renglón, hasta 50, de hasta 1.000 caracteres cada una y 64 KB el archivo.
+   - Contesta SOLO con la memoria y las herramientas locales, nunca con ChatGPT, Claude ni Colab, y escribe «JV-CORE - RESPUESTAS - <etiqueta>.txt».
+   - Es lo ÚNICO que el agente escribe en Drive: un archivo nuevo, escrito de forma atómica, que nunca pisa uno existente.
+   - Solo lectura (Bridge.readonly_answer): por el buzón no se enseña, recuerda, olvida ni confirma nada; responde «No: … solo lectura». La propuesta pendiente de Gonza en la app no se toca.
+   - Si hay una consulta en curso, espera hasta 20 s y, si no, lo hace en la próxima revisión. Espera 30 s a que Drive termine de sincronizar. No repite un archivo ya contestado salvo que cambie. Tiene su interruptor.
+   - Esta función cambia la regla del mensaje 79 («no escribe nada en Drive») solo para el archivo de respuestas, por orden de Gonza.
+
+3. Checklist: c14 a c16 para probar lo nuevo en la Lenovo.
+
+PRUEBAS (Linux; Claude Code FALSO, no el real):
+- unittest completo OK varias veces seguidas. Nuevas: tests/test_304.py, 34 casos:
+  - entorno sin claves; comando sin herramientas; nombre de modelo inseguro rechazado;
+  - pregunta de 60.000 caracteres con ñ, comillas y & | > % ^ por la entrada estándar;
+  - la carpeta queda vacía y la clave no llega aunque esté en el entorno;
+  - sin sesión, límite, salida basura, vacía, de 3 MB, JSON raro y tiempo agotado;
+  - programa ausente; conexión solo si la prueba responde;
+  - ruta en la app: no gasta el cupo pago, no pasa a ChatGPT si falla, «Solo memoria» la bloquea, privacidad (solo la pregunta actual);
+  - buzón: no pisa, no repite, espera a Drive, nombres raros ignorados, límites, ocupado → reintenta, interruptor;
+  - solo lectura: no aprende ni confirma y respeta la propuesta pendiente.
+- De punta a punta en Chromium con el servidor real y un claude falso:
+  - elegir V.I.E.R.N.E.S. → contesta y el estado pasa a CONECTADO · DISPONIBLE; la nube dorada se activa y la celeste no;
+  - límite del plan → se ve el motivo y el estado pasa a ÚLTIMO INTENTO FALLÓ;
+  - ChatGPT sigue igual;
+  - preguntas por el buzón → respuestas correctas; «recordá…» y «sí» rechazados;
+  - sin errores de página.
+NO probado: Claude Code REAL en Windows (instalación, /login, respuesta). Lo tiene que probar Gonza con CONECTAR_CLAUDE.bat.
+Ojo: si en ~/.claude/settings.json de la Lenovo hubiera una clave de API configurada, Claude Code la usaría. No debería haber ninguna.

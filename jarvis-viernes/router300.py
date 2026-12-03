@@ -48,8 +48,9 @@ def select(candidates, cat, records):
     return next(k for k in order if k in candidates),'Preferencia inicial por tipo de tarea y disponibilidad; faltan valoraciones comparables.'
 
 class Router:
-    def __init__(self,bridge,env=None,worker=None,anthropic=None):
+    def __init__(self,bridge,env=None,worker=None,anthropic=None,claude=None):
         self.b=bridge; self.env=os.environ if env is None else env
+        self._claude=claude  # 3.0.4: V.I.E.R.N.E.S. por la suscripción de Claude (claude304.py)
         self.worker=worker or self.local_generate; self.anthropic=anthropic or self.ask_anthropic
         self._injected_anthropic=anthropic is not None
         self.state_lock=threading.Lock();self.active=None;self.active_turn=None;self.verified=set();self.failed=set()
@@ -80,6 +81,18 @@ class Router:
         return self.own_binding() is not None
     def paid_ready(self):
         return (PAID_PRODUCTION_ENABLED or self._injected_anthropic) and self.env.get('JV_ALLOW_PAID_ANTHROPIC')=='SI' and bool(self.env.get('ANTHROPIC_API_KEY') and self.env.get('ANTHROPIC_MODEL'))
+    def claude_plan(self):
+        # 3.0.4: sin costo extra; se habilita con CONECTAR_CLAUDE.bat (claude304.json en la carpeta de datos).
+        if self._claude is not None:return self._claude
+        from server import LocalStore
+        data=getattr(self.b,'data_dir',None) or (Path(self.b.store.path).parent if isinstance(self.b.store,LocalStore) else None)
+        if data is None:return None
+        from claude304 import ClaudePlan
+        return ClaudePlan(data,self.env)
+    def claude_ready(self):
+        try:
+            c=self.claude_plan();return bool(c and c.ready())
+        except Exception:return False
     def paid_marker(self):
         return Path(self.b.store.path).parent/'anthropic300-day.json'
     def paid_used(self):
@@ -113,7 +126,7 @@ class Router:
         plan=real and getattr(b.providers,'single_agent',False)
         from server import LocalStore
         local=isinstance(b.store,LocalStore) and plan
-        return {'chatgpt':bool(plan and b.chatgpt_connected() and b.providers.ready()),'viernes':bool(local and self.paid_ready() and not self.paid_used()),'own':bool(real and local and (self.own_ready() if own_binding is _UNSET else own_binding is not None))}
+        return {'chatgpt':bool(plan and b.chatgpt_connected() and b.providers.ready()),'viernes':bool(local and (self.claude_ready() or (self.paid_ready() and not self.paid_used()))),'own':bool(real and local and (self.own_ready() if own_binding is _UNSET else own_binding is not None))}
     def statuses(self):
         a=self.availability()
         with self.state_lock:active=self.active;verified=set(self.verified);failed=set(self.failed)
@@ -189,7 +202,7 @@ class Router:
                     if local_only:a={k:False for k in a}  # Solo memoria significa no inferencia.
                     candidates=[k for k,v in a.items() if v and (mode=='auto' or k==mode)]
                     # Optional future paid routing requires a distinct, explicit authorization.
-                    if mode=='auto' and self.env.get('JV_ALLOW_PAID_AUTO')!='SI' and 'viernes' in candidates:candidates.remove('viernes')
+                    if mode=='auto' and self.env.get('JV_ALLOW_PAID_AUTO')!='SI' and 'viernes' in candidates and not self.claude_ready():candidates.remove('viernes')
                     if not candidates:
                         rec.update(answer=(prefix+'\n\n' if prefix else '')+'No tengo una respuesta aprobada para lo que falta y el modelo solicitado no está disponible o autorizado. No envié la consulta a otra IA.',origin=NAMES['own']+' · abstención',route300_kind='abstention',route300_reason='Sin proveedor elegible.')
                     else:
@@ -210,8 +223,10 @@ class Router:
                             if hasattr(b.providers,'ask_stream'):answer,usage=b.providers.ask_stream(J,'direct',ctx,delta)
                             else:answer,usage=b.providers.ask(J,'direct',ctx)
                         elif used=='viernes':
-                            self.reserve_paid()
-                            answer,usage=self.anthropic(rest)
+                            if self.claude_ready():answer,usage=self.claude_plan().ask(rest)  # 3.0.4: suscripción, sin API paga
+                            else:
+                                self.reserve_paid()
+                                answer,usage=self.anthropic(rest)
                         else:
                             if self.worker==self.local_generate:answer,usage=self.local_generate(rest,binding)
                             else:answer,usage=self.worker(rest)
@@ -229,8 +244,10 @@ class Router:
                             if res.get('saved'):b.last_saved=res['key']
                 rec['status']='done'
                 if not rec['events']:rec['events']=[{'from':rec['origin'],'to':'USUARIO','kind':'answer','text':rec['answer'],'time':now(),'usage':{}}]
-            except Exception:
-                rec.update(status='error',answer=None,error='No se completó la consulta. No se reintentó ni se cambió de proveedor automáticamente.')
+            except Exception as e:
+                # 3.0.4: con Claude se dice el motivo (sin sesión, límite del plan, sin internet); son textos fijos de claude304.explain.
+                why=str(e) if used=='viernes' and e.__class__.__name__=='ProviderError' and str(e) else ''
+                rec.update(status='error',answer=None,error='No se completó la consulta. '+(why+' ' if why else '')+'No se reintentó ni se cambió de proveedor automáticamente.')
                 with self.state_lock:
                     if used:self.failed.add(used)
             finally:

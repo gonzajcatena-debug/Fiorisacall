@@ -8,9 +8,12 @@ Qué hace (cada función tiene su interruptor; si una falla, las demás siguen):
   lentitud         si la CPU pasa el 80 % dos veces seguidas, anota qué programas la ocupan (solo Windows; 7 días de registro).
   recordatorios    recordatorios propios, postulaciones que esperan aprobación y el paso del checklist en que quedó Gonza.
   resumen          un resumen por día de lo que pasó.
+  jvcore           3.0.4 (orden de Gonza): V.I.E.R.N.E.S. le hace preguntas a la IA propia por el buzón. Lee «JV-CORE - PREGUNTAS - <etiqueta>.txt»,
+                   contesta SOLO con la memoria y herramientas locales (nunca ChatGPT, Claude ni Colab) y escribe «JV-CORE - RESPUESTAS - <etiqueta>.txt».
 
 Reglas de seguridad (mensaje 79):
-  - NUNCA ejecuta ni obedece lo que lee: solo lista, calcula SHA-256, lee texto y avisa. No escribe nada en Drive.
+  - NUNCA ejecuta ni obedece lo que lee: solo lista, calcula SHA-256, lee texto y avisa.
+  - Lo ÚNICO que escribe en Drive (3.0.4, función jvcore): el archivo de respuestas, nuevo, sin pisar ninguno existente. Las preguntas se tratan como texto, no como órdenes.
   - Reintentos: 3 (1, 5 y 15 min). Después queda «BLOQUEADO: motivo» hasta que vuelva a andar.
   - Estado cifrado en la carpeta de datos (agente210.enc), escritura atómica.
 Funciona mientras J.A.R.V.I.S. – V.I.E.R.N.E.S. está abierto (revisión cada 10 minutos + botón «Revisar ahora»).
@@ -21,9 +24,12 @@ from pathlib import Path
 
 AAD = b'jv-agente-210'
 NOMBRE = 'Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.'
-FUNCS = ('buzon', 'actualizaciones', 'indice', 'ofertas', 'lentitud', 'recordatorios', 'resumen')
+FUNCS = ('buzon', 'actualizaciones', 'indice', 'ofertas', 'lentitud', 'recordatorios', 'resumen', 'jvcore')
 TITULOS = {'buzon': 'Buzón', 'actualizaciones': 'Actualizaciones', 'indice': 'Índice por versión', 'ofertas': 'Ofertas de trabajo',
-           'lentitud': 'Lentitud', 'recordatorios': 'Recordatorios', 'resumen': 'Resumen diario'}
+           'lentitud': 'Lentitud', 'recordatorios': 'Recordatorios', 'resumen': 'Resumen diario', 'jvcore': 'Preguntas de V.I.E.R.N.E.S. a la IA'}
+# 3.0.4: preguntas por el buzón para la IA propia (solo memoria/herramientas locales).
+JVQ = re.compile(r'^JV-CORE - PREGUNTAS - ([A-Za-z0-9_-]{1,40})\.txt$')
+JVQ_MAX = 50; JVQ_LEN = 1000; JVQ_FILE = 64_000
 INTERVAL = 600                 # 10 minutos
 BACKOFF = (60, 300, 900)       # reintentos: 1, 5 y 15 minutos
 MAX_EVENTS = 200
@@ -40,7 +46,7 @@ OFFER_EXT = {'.txt', '.eml', '.html', '.htm', '.md'}
 
 # Checklist de prueba de la 3.0.1 en la Lenovo (el agente recuerda en qué paso quedó Gonza).
 CHECKLIST = [
-    ('c1', 'Título de la ventana y pie dicen J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.0.3'),
+    ('c1', 'Título de la ventana y pie dicen J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.0.4'),
     ('c2', '«hola» responde con la etiqueta «Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S. · …»'),
     ('c3', 'Con la lectura activada, la voz dice «Jarvis Viernes» sin deletrear'),
     ('c4', '«¿estás aprendiendo y guardando toda la información?» lo contesta la memoria (etiqueta «sobre mí»), no ChatGPT'),
@@ -53,6 +59,9 @@ CHECKLIST = [
     ('c11', 'Escribir «¿qué hay de nuevo?» → contesta el Agente con el resumen'),
     ('c12', 'Dictar una sola palabra: queda escrita pero NO se envía sola'),
     ('c13', 'Job Hunter y la memoria (Mongolia) siguen funcionando como en la 2.0.3'),
+    ('c14', '3.0.4: CONECTAR_CLAUDE.bat termina con «V.I.E.R.N.E.S. quedó conectada con tu plan de Claude»'),
+    ('c15', '3.0.4: elegir V.I.E.R.N.E.S. arriba, preguntar algo: contesta Claude y la nube dorada se mueve mientras piensa'),
+    ('c16', '3.0.4: en el buzón aparece «JV-CORE - RESPUESTAS - …» cuando V.I.E.R.N.E.S. deja preguntas'),
 ]
 
 
@@ -158,9 +167,9 @@ class Idle(Exception):
 
 
 class Agent:
-    def __init__(self, data, vault=None, version='', jobs=None, find_update=None, buzon_dirs=None, ofertas_dirs=None, cpu=None, procs=None, clock=None):
+    def __init__(self, data, vault=None, version='', jobs=None, find_update=None, buzon_dirs=None, ofertas_dirs=None, cpu=None, procs=None, clock=None, responder=None):
         self.data = Path(data); self.path = self.data / ('agente210.enc' if vault else 'agente210.json'); self.vault = vault
-        self.version = version; self.jobs = jobs; self.find_update = find_update
+        self.version = version; self.jobs = jobs; self.find_update = find_update; self.responder = responder
         self._buzon_dirs = buzon_dirs; self._ofertas_dirs = ofertas_dirs
         self.cpu = cpu or cpu_percent; self.procs = procs or top_processes; self.clock = clock or _now
         self.lock = threading.RLock(); self.stop = threading.Event(); self.thread = None
@@ -265,6 +274,67 @@ class Agent:
             ult = max(nums) if nums else None
             self._event('buzon', f'Conocí el buzón: {len(files)} mensajes', (f'El último es el {ult}. ' if ult else '') + 'Desde ahora te aviso solo los nuevos, una vez cada uno.', key='buzon:inicio')
         return nuevos
+
+    def do_jvcore(self):
+        """3.0.4: contesta las preguntas que V.I.E.R.N.E.S. deja en el buzón, solo con la memoria local."""
+        if self.responder is None: raise Idle('la IA propia no está conectada al agente')
+        d = self.buzon_dir()
+        if d is None: raise RuntimeError('no encuentro la carpeta del buzón de Drive (elegila en el panel)')
+        now = self.clock(); hechos = self.state.setdefault('jvcore', {}); n_arch = 0
+        for p in sorted(d.iterdir(), key=lambda x: x.name):
+            m = JVQ.match(p.name)
+            if not m or not p.is_file(): continue
+            tag = m.group(1); out = d / f'JV-CORE - RESPUESTAS - {tag}.txt'
+            st = p.stat()
+            if now - st.st_mtime < STABLE_S: continue  # Drive todavía lo está sincronizando
+            sig = [st.st_size, int(st.st_mtime)]
+            if hechos.get(tag) == sig or out.exists(): hechos[tag] = sig; continue
+            if st.st_size > JVQ_FILE:
+                hechos[tag] = sig
+                self._event('jvcore', f'Preguntas «{tag}» demasiado largas', f'El archivo pasa de {JVQ_FILE // 1000} KB: no lo contesto.', key=f'jvq:{tag}:{sig}'); continue
+            with open(p, 'rb') as f: text = f.read(JVQ_FILE).decode('utf-8', 'replace')
+            preguntas = []
+            for line in text.splitlines():
+                line = line.strip()
+                if not line or line.startswith('#'): continue
+                if line[:2].upper() == 'P:': line = line[2:].strip()
+                if line: preguntas.append(line[:JVQ_LEN])
+            preguntas = preguntas[:JVQ_MAX]
+            lineas = [f'# Respuestas de la IA propia de J.A.R.V.I.S. – V.I.E.R.N.E.S. ({self.version}) a «{p.name}»',
+                      f'# {_fmt(now)} · solo memoria y herramientas locales; no se consultó ChatGPT, Claude ni Colab.', '']
+            ok = 0
+            for i, q in enumerate(preguntas, 1):
+                try:
+                    res = self.responder(q)
+                except TimeoutError:
+                    raise Idle('hay una consulta en curso; contesto en la próxima revisión')
+                except Exception as e:
+                    res = None; err = e.__class__.__name__
+                else:
+                    err = None
+                if isinstance(res, tuple) and len(res) == 2 and isinstance(res[0], str) and res[0].strip():
+                    resp, origen = res[0].strip(), str(res[1] or '')
+                    ok += 1
+                else:
+                    resp, origen = ('(error al consultar: ' + err + ')' if err else '(sin respuesta aprobada en la memoria)'), ''
+                resp = ' '.join(resp.split())[:4000]
+                lineas += [f'P{i}: {q}', f'R{i}: {resp}' + (f'  [{origen}]' if origen else ''), '']
+            if not preguntas: lineas.append('(no encontré preguntas: escribí una por renglón, opcionalmente con «P:» adelante)')
+            tmp = d / f'.JV-CORE - RESPUESTAS - {tag}.{uuid.uuid4().hex}.tmp'
+            try:
+                with open(tmp, 'x', encoding='utf-8', newline='\n') as f: f.write('\n'.join(lineas) + '\n')
+                try: os.link(tmp, out)  # no pisa una respuesta que haya aparecido mientras tanto
+                except FileExistsError: pass
+                except OSError:
+                    if not out.exists(): os.replace(tmp, out)
+            finally:
+                try: tmp.unlink()
+                except OSError: pass
+            hechos[tag] = sig; n_arch += 1
+            self._event('jvcore', f'Contesté las preguntas «{tag}»', f'{ok} de {len(preguntas)} con la memoria local. Quedó «{out.name}» en el buzón.', {'archivo': out.name}, key=f'jvq:{tag}:{sig}')
+        if len(hechos) > 500:
+            for k in list(hechos)[:len(hechos) - 500]: hechos.pop(k, None)
+        return n_arch
 
     def next_number(self):
         nums = [i['num'] for i in self.state['files'].values()]
