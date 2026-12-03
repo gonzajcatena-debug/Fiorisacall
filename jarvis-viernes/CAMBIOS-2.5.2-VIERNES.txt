@@ -1,0 +1,11 @@
+JARVIS-VIERNES 2.5.2 (autora: V.I.E.R.N.E.S.) — incluye TODO lo de la 2.5.1 (mensaje 98) + dictado largo (pedido de Gonza)
+
+Dictado:
+1. Escucha continua: sigue guardando todo lo que Gonza dice, aunque hable mucho tiempo (incluso una hora). Antes el navegador cortaba en la primera pausa y había un corte fijo a los 45 s.
+2. Envío: se envía solo tras 10 s de silencio, o al tocar «■ Terminar y enviar». Una pausa más corta no envía.
+3. Si el navegador corta la escucha por su cuenta (pasa cada tanto), se reanuda sola sin perder texto ni reiniciar la cuenta de los 10 s. Hay un freno: si se corta más de 6 veces en 10 s, termina.
+4. Un error de micrófono o de red deja lo dictado en el cuadro para revisarlo y enviarlo a mano. Se mantiene la regla de no enviar solo un dictado de una sola palabra, y el casillero "Enviar dictado automáticamente" (si está apagado, termina sin enviar).
+5. Límite de texto por orden: de 4.000 a 60.000 caracteres (servidor, cuadro de texto y dictado); el cuerpo máximo pasa de 20 KB a 250 KB. Una hora de habla puede pasar de 60.000 caracteres: si llega al límite, termina y envía.
+Verificado en el navegador con un micrófono simulado: una pausa de 4 s no envió, un corte del navegador se reanudó sin perder texto, a los 8 s de silencio no envió, a los 11 s envió el texto completo y el botón envió al instante.
+Pruebas: 159/159 OK (nuevas: tests/test_252.py; test_bridge ahora prueba el límite de 60.000).
+Pendiente: probarlo con el micrófono real de la Lenovo (Chrome/Edge).

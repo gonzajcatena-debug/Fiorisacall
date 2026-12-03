@@ -181,9 +181,9 @@ class BridgeTests(unittest.TestCase):
     def ask(self, q): return self.b.start({'question': q, 'id': str(uuid.uuid4()), 'target': 'jarvis', 'collaborate': False})
 
     def test_version_and_names(self):
-        self.assertEqual(VERSION, '2.5.1'); self.assertEqual(MEM, 'Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.')
+        self.assertEqual(VERSION, '2.5.2'); self.assertEqual(MEM, 'Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.')
         html = (ROOT / 'index.html').read_text(encoding='utf-8')
-        self.assertIn('<title>J.A.R.V.I.S. – V.I.E.R.N.E.S. 2.5.1</title>', html); self.assertIn('Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.', html)
+        self.assertIn('<title>J.A.R.V.I.S. – V.I.E.R.N.E.S. 2.5.2</title>', html); self.assertIn('Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.', html)
         for f in ('index.html', 'app.js', 'learn114.js', 'jobs202.js', 'agente210.js'):
             text = (ROOT / f).read_text(encoding='utf-8')
             self.assertNotIn('Memoria de Jarvis', text, f); self.assertNotIn('MEMORIA DE JARVIS', text, f); self.assertNotIn('>VIERNES<', text, f)

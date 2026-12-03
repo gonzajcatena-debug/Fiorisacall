@@ -7,10 +7,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib import request, error
 
-VERSION='2.5.1'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
+VERSION='2.5.2'; DATA_VERSION='1.09'  # 1.10 VIERNES: misma carpeta de datos que 1.09 (clave DPAPI, autorización ChatGPT e historial cifrado se conservan)
 ROOT=Path(__file__).resolve().parent
 J='J.A.R.V.I.S.'; V='VIERNES'; MEM='Memoria de J.A.R.V.I.S. – V.I.E.R.N.E.S.'; AGENTE='Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.';
-MAX_BODY=20000; MAX_CORE_BODY=400000; MAX_TEXT=4000  # 1.14: los lotes importados pueden pesar más que una orden
+MAX_BODY=250000; MAX_CORE_BODY=400000; MAX_TEXT=60000  # 1.14: los lotes importados pueden pesar más que una orden
 ROUTES={'jarvis','viernes','ambos','auto'}
 def now(): return datetime.now(timezone.utc).isoformat()
 def encode(x): return json.dumps(x,ensure_ascii=False,separators=(',',':'))
@@ -121,7 +121,7 @@ class Providers:
 def validate(data):
     if not isinstance(data,dict): raise Invalid('Formato inválido.')
     q=data.get('question'); target=data.get('target'); collab=data.get('collaborate',True); ident=data.get('id')
-    if not isinstance(q,str) or not q.strip() or len(q)>MAX_TEXT: raise Invalid('Escribí entre 1 y 4.000 caracteres.')
+    if not isinstance(q,str) or not q.strip() or len(q)>MAX_TEXT: raise Invalid('Escribí entre 1 y 60.000 caracteres.')
     if not isinstance(target,str) or target not in ROUTES or type(collab) is not bool: raise Invalid('Destino o modalidad inválida.')
     try:
         if not isinstance(ident,str) or str(uuid.UUID(ident))!=ident: raise ValueError()

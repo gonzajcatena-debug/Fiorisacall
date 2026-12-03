@@ -28,7 +28,7 @@ class BridgeTests(unittest.TestCase):
     def test_08_conflict(self):
         d=self.data(); self.b.start(d); d['question']='otra'; self.assertRaises(Invalid,self.b.start,d)
     def test_09_invalid(self):
-        for q in ['', ' ', 'a'*4001,123,None]: self.assertRaises(Invalid,self.b.start,self.data(q=q))
+        for q in ['', ' ', 'a'*60001,123,None]: self.assertRaises(Invalid,self.b.start,self.data(q=q))
         for target in ['otro',[],None]: self.assertRaises(Invalid,self.b.start,self.data(target=target))
     def test_10_persistence(self):
         d=self.data(); r=self.b.start(d); self.assertEqual(LocalStore(self.store.path).get(d['id']),r)
