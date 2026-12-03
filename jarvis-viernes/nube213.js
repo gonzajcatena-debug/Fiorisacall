@@ -2,8 +2,8 @@
 // 2.1.3 (VIERNES): «nube neuronal» que reemplaza al círculo del núcleo (pedido de Gonza, bosquejo 2 aprobado).
 // En reposo se hincha despacio; mientras piensa salta entre formas AL AZAR (sin repetir la anterior) transformándose sin cortes.
 // J.A.R.V.I.S. = celeste, V.I.E.R.N.E.S. = dorado. Solo dibuja: no lee ni envía nada.
-// Liviana para la Lenovo G475: 90 puntos, formas precalculadas, líneas agrupadas en 4 trazos, 8 cuadros/s en reposo y 20 pensando;
-// se detiene con la ventana oculta o «Animación: pausada».
+// 2.1.4 JARVIS: hasta 60 puntos y 5 cuadros/s en reposo; hasta 90 y 15 cuadros/s activo.
+// Sin bucle de animación en pausa, pestaña oculta o movimiento reducido; se reanuda por eventos.
 (() => {
 const TAU = Math.PI * 2, N = 90;
 const PALETA = {
@@ -38,12 +38,12 @@ function nube(canvasId, quien) {
   const c = document.getElementById(canvasId); if (!c) return null;
   const ctx = c.getContext('2d'); if (!ctx) return null;
   const core = c.closest('.core'), pal = PALETA[quien];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const R = Array.from({ length: N }, () => [Math.random(), Math.random(), Math.random(), Math.random()]);
   const P = R.map((r, i) => F.esfera(i, r)), Vl = R.map(() => [0, 0, 0]);
   const cache = {}; const destino = f => cache[f] || (cache[f] = R.map((r, i) => F[f](i, r)));  // cada forma se calcula una sola vez
   const pts = Array.from({ length: N }, () => [0, 0, 0]);
-  let Nd = N, costo = 0;  // puntos que se dibujan: baja sola (hasta 50) si en esta PC un cuadro tarda más de 16 ms
+  let limite = N, Nd = 60, costo = 0;  // puntos que se dibujan: baja sola (hasta 50) si en esta PC un cuadro tarda más de 16 ms
   const st = { forma: 'esfera', hasta: 0, hist: ['esfera'], spd: .3, tSpd: .3, tilt: .2, tTilt: .2, swell: .3, tSwell: .3, rot: 0, t: 0 };
   // Brillo de los puntos: una imagen chica que se reutiliza (más barato que un degradado por punto).
   // Brillos ya dibujados en 4 tamaños (se pegan sin escalar) y un halo que se escala con una sola operación.
@@ -63,9 +63,9 @@ function nube(canvasId, quien) {
     st.tSwell = forma === 'esfera' ? .3 : .06 + Math.random() * .1;
   }
   let ultimoModo = 'idle';
-  function paso(dt) {
+  function paso(dt, reloj) {
     const m = modo(core);
-    if (m !== ultimoModo || (m === 'processing' && st.t >= st.hasta)) { ultimoModo = m; elegir(m, st.t); }
+    if (m !== ultimoModo || (m === 'processing' && reloj >= st.hasta)) { ultimoModo = m; elegir(m, reloj); }
     const sm = 1 - Math.exp(-dt * 1.2);
     st.spd += (st.tSpd - st.spd) * sm; st.tilt += (st.tTilt - st.tilt) * sm; st.swell += (st.tSwell - st.swell) * sm; st.rot += dt * st.spd;
     // Cada punto es un resorte suave que persigue su lugar en la forma actual: se transforma, nunca salta.
@@ -101,19 +101,45 @@ function nube(canvasId, quien) {
     for (let i = 0; i < Nd; i++) { const p = pts[i], k = sprites[Math.max(0, Math.min(3, Math.round((p[2] - .45) * 8)))]; ctx.drawImage(k, (p[0] - k.width / 2) | 0, (p[1] - k.height / 2) | 0); }
     ctx.globalCompositeOperation = 'source-over';
   }
-  let ultimo = performance.now();
-  function cuadro() {
-    const ahora = performance.now(), pausa = (typeof motionPaused !== 'undefined' && motionPaused) || reduced;
-    let dt = Math.min(.1, (ahora - ultimo) / 1000); ultimo = ahora;
-    const m = modo(core), activo = m !== 'idle';
-    if (!document.hidden && !(pausa && st.t > 0)) {
-      const n = dt > .045 ? 2 : 1; for (let q = 0; q < n; q++) { st.t += dt / n; paso(dt / n); }
-      const t0 = performance.now(); dibujar(); costo = costo * .9 + (performance.now() - t0) * .1;
-      if (costo > 16 && Nd > 50) { Nd -= 10; costo = 8; }
-    }
-    setTimeout(() => requestAnimationFrame(cuadro), document.hidden || pausa ? 500 : activo ? 50 : 125);
+  let ultimo = performance.now(), reloj = 0, timer = null, frame = null;
+  const pausado = () => (typeof motionPaused !== 'undefined' && motionPaused) || reduced.matches;
+  const suspendido = () => document.hidden || pausado();
+  function cancelar() {
+    if (timer !== null) { clearTimeout(timer); timer = null; }
+    if (frame !== null) { cancelAnimationFrame(frame); frame = null; }
   }
-  cuadro();
+  function cuadro() {
+    frame = null;
+    if (suspendido()) return;
+    const ahora = performance.now(), transcurrido = Math.max(0, (ahora - ultimo) / 1000);
+    ultimo = ahora; reloj += transcurrido;
+    const activo = modo(core) !== 'idle';
+    Nd = Math.min(limite, activo ? N : 60);
+    const dt = Math.min(.25, transcurrido), n = Math.max(1, Math.ceil(dt / .04));
+    for (let q = 0; q < n; q++) { st.t += dt / n; paso(dt / n, reloj); }
+    const t0 = performance.now(); dibujar(); costo = costo * .9 + (performance.now() - t0) * .1;
+    if (costo > 16 && limite > 50) { limite = Math.max(50, limite - 10); costo = 8; }
+    timer = setTimeout(() => { timer = null; if (!suspendido()) frame = requestAnimationFrame(cuadro); }, activo ? 67 : 200);
+  }
+  function sincronizar() {
+    cancelar();
+    ultimo = performance.now();
+    if (!suspendido()) frame = requestAnimationFrame(cuadro);
+  }
+  // Un dibujo estático inicial y al cambiar el tamaño, incluso con movimiento reducido.
+  if (!document.hidden) dibujar();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && pausado()) dibujar();
+    sincronizar();
+  });
+  const boton = document.getElementById('motion');
+  if (boton) boton.addEventListener('click', sincronizar);
+  if (reduced.addEventListener) reduced.addEventListener('change', sincronizar);
+  else if (reduced.addListener) reduced.addListener(sincronizar);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => {
+    if (!document.hidden && pausado()) dibujar();
+  }).observe(c);
+  sincronizar();
   return { estado: () => ({ forma: st.forma, modo: modo(core), historial: st.hist.slice(), puntos: Nd, ms: +costo.toFixed(2) }) };
 }
 window.jvNube = { j: nube('particles-j', 'j'), v: nube('particles-v', 'v'), formas: Object.keys(F) };
