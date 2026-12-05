@@ -1,0 +1,9 @@
+1.13 RC1 — pruebas automatizadas en Linux, proveedor simulado o sin red
+........................................................
+----------------------------------------------------------------------
+Ran 56 tests in 38.166s
+
+OK
+
+HTTP smoke: status, aprobación, chat local, diagnóstico y rollback OK.
+JS node --check y compilación Python OK. No se probó Windows, voz física, cuenta ChatGPT ni latencia real.

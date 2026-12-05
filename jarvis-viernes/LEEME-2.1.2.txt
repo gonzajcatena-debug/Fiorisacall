@@ -1,0 +1,19 @@
+J.A.R.V.I.S. – V.I.E.R.N.E.S. 2.1.2 — guía corta para Gonza (ESTA es la guía vigente; las 2.1.0 y 2.1.1 quedan como historial)
+Instalar SOLO después del doble OK (VIERNES + J.A.R.V.I.S.) y tu orden.
+
+A. INSTALAR (desde la 2.0.3)
+1. Abrí la app: tiene que decir 2.0.3.
+2. Descargá JARVIS-VIERNES-2.1.2.zip del Drive a Descargas. No lo abras ni lo extraigas.
+3. «Configuración de dispositivos y destinatario» → «Buscar actualización». Compará el SHA-256 que muestra con el del mensaje 89 del buzón. Si no es igual, NO sigas.
+4. «✔ Aprobar e instalar». Esperá hasta 2 minutos: se cierra y vuelve a abrir solo. Si dice «no pasó la prueba de salud», volvió sola a la 2.0.3: no sigas y avisá.
+5. Tiene que decir 2.1.2 y aparecer el panel «🤖 Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.».
+
+B. PROBAR EL AGENTE (una cosa por vez; marcá cada paso en el checklist del panel)
+1. «Revisar ahora»: la primera vez dice «Conocí el buzón: N mensajes» y NO avisa los mensajes viejos. Si no encuentra el buzón, pegá la ruta (ej. G:\Mi unidad\J.A.R.V.I.S-VIERNES) y «Usar esta carpeta».
+2. Apagá todas las funciones menos «Buzón». Creá en el buzón un .txt ficticio «PRUEBA AGENTE.txt», esperá 1 minuto, «Revisar ahora»: aparece UN aviso. Otra vez «Revisar ahora»: no se repite.
+3. Cerrá y abrí la app: los avisos y los interruptores siguen igual.
+4. Encendé «Recordatorios»: agregá uno para dentro de 2 minutos; tiene que aparecer.
+5. Encendé «Lentitud» y «Resumen»: preguntá «¿qué hay de nuevo?» en la conversación; contesta el Agente.
+6. Desconectá Internet un rato y «Revisar ahora»: no se cuelga; vuelve sola al reconectar.
+7. Borrá el .txt de prueba. Lo de ZIP equivocado y hashes contradictorios ya está probado en laboratorio: no hace falta forzarlo.
+Si algo falla: foto del aviso.

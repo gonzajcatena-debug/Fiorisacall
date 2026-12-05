@@ -1,0 +1,10 @@
+JARVIS-VIERNES 2.5.0 (autora: V.I.E.R.N.E.S.) — pedido de Gonza sobre la nube de la 2.1.4
+Pedido de Gonza: numerar esta entrega como 2.5.0 (mismo contenido que la 2.1.5 del mensaje 96, que queda reemplazada y no se instala).
+
+1. Más fluida: ~20 cuadros/s en reposo (antes 5) y ~30 activa (antes 15); los resortes y las transiciones entre formas son más rápidos; el giro en reposo es un poco más vivo.
+2. V.I.E.R.N.E.S. siempre en reposo: Gonza habla solo con J.A.R.V.I.S., así que solo la nube celeste se transforma. La dorada respira como esfera aunque su núcleo reciba "pensando" o "hablando".
+3. No sincronizadas: cada nube tiene su propio ritmo de respiración (3 s y 4,3 s), su sentido de giro (opuestos), su inclinación, su vibración, sus chispas y una fase inicial al azar.
+Se mantiene lo de la 2.1.4 de J.A.R.V.I.S.: no hay bucle en pausa ni con la pestaña oculta, y el límite adaptativo baja a 50 puntos si un cuadro tarda más de 16 ms.
+Medido aquí con la CPU 6 veces más lenta (simula la Lenovo): 22 % en reposo, 32 % pensando. No está medido en la Lenovo real.
+Pruebas: 153/153 OK (nuevas: tests/test_250.py).
+Archivos: nube213.js, server.py (VERSION), index.html (versión), agente210.py (checklist 2.5.0), tests.

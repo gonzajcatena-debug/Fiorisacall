@@ -1,0 +1,14 @@
+2.0.0-rc6 | Revisión de la RC5 de Viernes
+
+- La memoria automática distingue el orden de palabras y los operadores.
+  Mantiene la coincidencia ante cambios simples de tildes, mayúsculas y espacios.
+  Las entradas anteriores se reutilizan si la pregunta guardada coincide.
+- Al llegar al límite de memoria, se conserva la nueva entrada y se guarda
+  el cambio cifrado antes de confirmarlo.
+- El actualizador verifica y prepara los mismos bytes. Si el ZIP cambia
+  entre la verificación y la preparación, se detiene con un aviso.
+- La instalación automática desde la interfaz exige firma verificada.
+  Un ZIP sin firma se confirma manualmente con el SHA-256 del buzón.
+
+La coordinación nocturna y el acceso real desde iPhone siguen pendientes.
+Los flujos de actualización en Windows y el lanzador requieren la Lenovo.

@@ -1,0 +1,17 @@
+J.A.R.V.I.S. – VIERNES 1.1.1 — Correcciones de VIERNES sobre la 1.1 de J.A.R.V.I.S.
+(La 1.1 original queda intacta en Drive.)
+
+1. Color del núcleo de VIERNES (style.css): el filtro hue-rotate(175deg) dejaba el núcleo rojizo y el brillo
+   seguía siendo azul (#1887ff), porque la sombra se aplica después del cambio de color. Ahora:
+   hue-rotate(205deg) + brillo var(--glow) → ámbar real con brillo ámbar.
+2. Imagen core.png (1,9 MB): se servía con "no-store" y se descargaba en cada recarga (pesado en el iPhone).
+   Ahora se guarda en caché 24 h. El resto de las respuestas sigue con "no-store".
+3. Consultas colgadas: si el servidor se cerraba en medio de una consulta, quedaba "running" para siempre.
+   Al arrancar, ahora se marca como error ("interrumpida por reinicio") y no se reenvía.
+4. Contraseña: bloqueo de 10 minutos tras 10 intentos incorrectos desde la misma dirección
+   (importante antes de habilitar el acceso desde el iPhone).
+5. Versión 1.1.1 en el servidor y en la pantalla.
+
+Verificación de VIERNES: revisión del código y sintaxis de Python comprobada.
+No se ejecutaron las pruebas automáticas (el entorno de VIERNES no permite ejecutar código descargado).
+Ejecutar en la PC: python -m unittest discover -s tests -v

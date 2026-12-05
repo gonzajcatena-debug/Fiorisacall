@@ -1,0 +1,13 @@
+J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.1.0 — PASO A PASO (Gonza)
+
+Se instala como siempre (Buscar actualización / pegar el SHA-256 publicado en el buzón). Se actualiza desde 3.0.5 (o 3.0.2).
+
+1. Abrí «📚 Capacitación 3.1.0».
+2. EXAMEN ANTES: en «2. Examen reservado», elegí los 8 archivos EXAMEN-RESERVADO-*.jsonl, «Cargar examen»,
+   Momento «Antes de importar», «Tomar examen». Queda el resultado por materia.
+3. PILOTO: en «1. Importar ejercicios», elegí PILOTO-CAPACITACION-3.1.0-40.jsonl, «Vista previa», revisá, escribí IMPORTAR y
+   «Aprobar e importar» (entran 30: los 10 de inglés y generales esperan la revisión de J.A.R.V.I.S.). Probá en el chat una pregunta del piloto.
+4. TODO: elegí los 14 archivos CAPACITACION-*.jsonl (carpeta capacitacion del ZIP R2), «Vista previa», escribí IMPORTAR, aprobar.
+   Por defecto entran solo los verificados; los que J.A.R.V.I.S. todavía no revisó quedan afuera (casilla para incluirlos).
+5. EXAMEN DESPUÉS: igual que el paso 2, con Momento «Después de importar».
+Si algo sale mal: «Borrar todos los ejercicios importados» (escribí BORRAR). No toca lo que enseñaste vos.

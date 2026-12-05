@@ -1,0 +1,50 @@
+Ejecución local focalizada en esta sesión: 23/23 y 13/13 OK.
+test_default_plan (test_300.RouterTests.test_default_plan) ... ok
+test_disconnected_plan (test_300.RouterTests.test_disconnected_plan) ... ok
+test_duplicate_and_conflict (test_300.RouterTests.test_duplicate_and_conflict) ... ok
+test_invalid_mode (test_300.RouterTests.test_invalid_mode) ... ok
+test_legacy_demo (test_300.RouterTests.test_legacy_demo) ... ok
+test_local_only (test_300.RouterTests.test_local_only) ... ok
+test_manual_no_fallback (test_300.RouterTests.test_manual_no_fallback) ... ok
+test_memory_first (test_300.RouterTests.test_memory_first) ... ok
+test_no_download (test_300.RouterTests.test_no_download) ... ok
+test_no_history_leak (test_300.RouterTests.test_no_history_leak) ... ok
+test_no_paid_by_default_even_key (test_300.RouterTests.test_no_paid_by_default_even_key) ... ok
+test_own_failure (test_300.RouterTests.test_own_failure) ... ok
+test_own_manual_no_network (test_300.RouterTests.test_own_manual_no_network) ... ok
+test_paid_auto_separate_flag (test_300.RouterTests.test_paid_auto_separate_flag) ... ok
+test_paid_only_manual (test_300.RouterTests.test_paid_only_manual) ... ok
+test_rating_validation (test_300.RouterTests.test_rating_validation) ... ok
+test_ratings_learning (test_300.RouterTests.test_ratings_learning) ... ok
+test_status_processing (test_300.RouterTests.test_status_processing) ... ok
+test_roundtrip (test_colab300.ColabTests.test_roundtrip) ... ok
+test_stale_session (test_colab300.ColabTests.test_stale_session) ... ok
+test_tampered (test_colab300.ColabTests.test_tampered) ... ok
+test_timeout (test_colab300.ColabTests.test_timeout) ... ok
+test_wrong_key (test_colab300.ColabTests.test_wrong_key) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 1.129s
+
+OK
+
+test_concurrent_paid_processes (test_301.AuditTests.test_concurrent_paid_processes) ... ok
+test_control_characters_and_bilingual_category (test_301.AuditTests.test_control_characters_and_bilingual_category) ... ok
+test_corrupt_marker_fails_closed (test_301.AuditTests.test_corrupt_marker_fails_closed) ... ok
+test_environment_allowlist (test_301.AuditTests.test_environment_allowlist) ... ok
+test_expired_cleanup_only_authenticated (test_301.AuditTests.test_expired_cleanup_only_authenticated) ... ok
+test_invalid_direct_input (test_301.AuditTests.test_invalid_direct_input) ... ok
+test_late_stream_callback_ignored (test_301.AuditTests.test_late_stream_callback_ignored) ... ok
+test_paid_hard_disabled (test_301.AuditTests.test_paid_hard_disabled) ... ok
+test_partial_only_current_turn (test_301.AuditTests.test_partial_only_current_turn) ... ok
+test_subprocess_error_sanitized (test_301.AuditTests.test_subprocess_error_sanitized) ... ok
+test_target_idempotency (test_301.AuditTests.test_target_idempotency) ... ok
+test_worker_selection_bound (test_301.AuditTests.test_worker_selection_bound) ... ok
+test_worker_switch_no_request (test_301.AuditTests.test_worker_switch_no_request) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 1.828s
+
+OK
+
+Suite integral: ejecución interrumpida por límite temporal; sin veredicto integral. Chromium y conexiones reales no repetidos.

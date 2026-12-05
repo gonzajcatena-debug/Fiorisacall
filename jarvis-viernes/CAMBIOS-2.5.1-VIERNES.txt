@@ -1,0 +1,9 @@
+JARVIS-VIERNES 2.5.1 (autora: V.I.E.R.N.E.S.) — pedido de Gonza después de probar la 2.5.0
+
+1. Reposo tranquilo: giro lento (0,15), respiración suave y casi sin vibración. Las dos respiran a ritmos distintos (4,5 s y 5,6 s).
+2. Se transforma la nube con la que habla Gonza: cada nube sigue el estado de SU núcleo, que app.js ya marca según a quién va la orden. Con "LOS DOS" se mueven las dos. Se quitó el "VIERNES siempre en reposo" de la 2.5.0.
+3. Formas al azar todo el tiempo que está activa (escucha, piensa o habla), no solo al pensar. Antes escuchar = siempre cerebro y hablar = siempre ola, por eso parecía que hacía siempre lo mismo. Ahora salta entre las 12 formas cada 1–2 s (JARVIS) o 1,3–2,4 s (VIERNES), sin repetir las 2 anteriores.
+4. Volteretas: mientras está activa, giro rápido en un sentido u otro, inclinación amplia y expansión (más fuerte en "estallido").
+5. No sincronizadas: si las dos están activas, nunca muestran la misma forma a la vez y cambian en momentos distintos.
+Medido aquí con la CPU 6 veces más lenta (porcentaje de esa CPU lenta): reposo ~30 %, una nube activa ~36–42 %, las dos activas ~54 %. No está medido en la Lenovo real.
+Pruebas: 155/155 OK (tests/test_251.py). En el navegador: 4 casos (reposo, habla con JARVIS, habla con VIERNES, los dos); en 12 muestras por caso nunca coincidieron en la misma forma.

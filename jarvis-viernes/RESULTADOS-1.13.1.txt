@@ -1,0 +1,6 @@
+1.13.1 — 2026-12-01 — pruebas hechas por VIERNES (Linux, Python 3.13, Node 22)
+- 60/60 unittest con ResourceWarning tratado como error: las 56 de RC1 (versión 1.13.1) + 4 nuevas en tests/test_113_1.py: generalización a frases nuevas (>=7/8; logrado 9/10 en el examen ampliado), 0 falsos positivos en 12 frases ajenas, una sola intención no "captura" todo, velocidad con 60 intenciones.
+- Los dos problemas de Core se reprodujeron primero sobre RC1 sin modificar (2/10 variantes reconocidas; 68 ms por consulta).
+- Prueba HTTP con el lanzador (--demo, msvcrt/DPAPI simulados): enseñar "saludo" con 3 ejemplos → "buenas tardes jarvis" en modo solo Core responde "Hola Gonzalo, ¿cómo estás?" con origen "J.V. Core · aprendido" y 0 ms de proveedor.
+- Sintaxis JS y Python (incluido escritorio113.pyw) verificadas.
+NO PROBADO: ventana de escritorio en Windows real (tkinter + Chrome), DPAPI real, micrófono físico, conexión real Plus y velocidad en la Lenovo. Sin gastos.

@@ -1,0 +1,27 @@
+JARVIS-VIERNES 2.0.0-rc5, rc6 y rc7 — guía corta para Gonza (desde la rc7, el paso 3 es solo «Aprobar e instalar», sin pegar nada)
+
+ACTUALIZAR (desde la rc4 que ya tenés instalada, sin WinRAR)
+1. Descargá JARVIS-VIERNES-2.0.0-rc5.zip desde el Drive (carpeta J.A.R.V.I.S-VIERNES > ACTUALIZACIONES) a Descargas. No lo abras.
+2. Abrí Jarvis. En Configuración tocá «Buscar actualización». Arriba aparece «Hay una nueva versión (2.0.0-rc5)».
+3. Tocá «Actualizar», pegá el SHA-256 que figura en el MENSAJE del buzón y tocá «Instalar ahora».
+4. Jarvis se cierra solo, se actualiza y se vuelve a abrir (puede tardar hasta 2 minutos). Si algo falla, vuelve solo a la rc4.
+Desde la rc5, si instalás «Google Drive para escritorio», las próximas versiones aparecen solas (sin descargar ni pegar nada).
+
+QUÉ HAY DE NUEVO
+- Botón arriba a la derecha: «CHATGPT CONECTADO» / «SOLO MEMORIA DE JARVIS». Un clic conecta o desconecta.
+- Memoria de Jarvis primero. Si no sabe, pregunta a ChatGPT y GUARDA la respuesta sola (✔ Guardado). La próxima vez responde al instante.
+  Cuidado incorporado: «capital de Italia» no usa la respuesta de «capital de Francia»; el dólar, el clima o «hoy» vencen en 24 h; no guarda contraseñas, DNI ni tarjetas.
+  «no guardar esto» o decir «no guardes esto» la borra. «preguntar de nuevo a ChatGPT» la actualiza.
+- Lo que enseñás vos manda: un lote de maestros ya no pisa tus ejemplos.
+- Enter envía; Shift+Enter agrega un renglón. El cuadro subraya faltas de ortografía (clic derecho para corregir).
+- Varios renglones: «hola che» + «recordá que …» se procesan cada uno por separado.
+- Mientras consulta muestra los segundos. Si ChatGPT tarda más de 45 s, corta y avisa.
+- El icono cierra solo la versión vieja si quedó abierta (no hace falta reiniciar la PC).
+- RAM visible en Diagnóstico. El instalador del acceso directo avisa si lo abrís desde adentro del ZIP.
+
+PRUEBA DE 10 MINUTOS
+1. «¿cuál es la capital de Mongolia?» → ChatGPT + ✔ Guardado. Repetila → «Memoria de Jarvis · guardado de ChatGPT», al instante.
+2. «¿cuál es la capital de Bolivia?» → tiene que ir a ChatGPT (no responder Mongolia).
+3. Tocá el botón de arriba a la derecha → «SOLO MEMORIA DE JARVIS». Preguntá algo nuevo → dice que no sabe, sin esperar.
+4. «hola» → tiene que responder TU saludo («Hola gonza, como estas?»), con «enseñado por vos». Si no, enseñalo de nuevo y volvé a importar el currículo: no lo pisa.
+5. Cerrá Jarvis (Configuración → Apagar) y abrilo: entra directo y sigue recordando todo.

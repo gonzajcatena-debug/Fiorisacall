@@ -1,0 +1,27 @@
+J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.0.1 · REVISIÓN VIERNES-ORBES (03/12/2026) — CANDIDATA, NO INSTALAR SIN DOBLE OK
+Base: CANDIDATA-REVISION-JARVIS-VIERNES-3.0.1-ACUMULATIVA.zip (SHA-256 2f715aaf...f97f). Número 3.0.1 conservado por pedido de Gonza; se distingue por nombre y hash.
+
+Pedido de Gonza (aprobado con video de muestra):
+1. En reposo cada nube LATE: se agranda y se achica, cada una a su ritmo (J.A.R.V.I.S. 2,4 s, V.I.E.R.N.E.S. 3,1 s).
+2. Se transforma solo la nube con la que habla Gonza; la otra sigue latiendo. Si habla con las dos, se transforman las dos.
+3. Sin bucle: cada cambio de forma es una variante nueva (forma principal + mezcla con otra forma al azar con peso 0–45 %,
+   estiramiento por eje 0,75–1,25 y torsión ±1,4). Aunque la respuesta tarde 1 o 10 minutos, no se repite un ciclo.
+4. Las dos activas: nunca la misma forma principal a la vez (se mantiene de 2.5.1) y ritmos distintos.
+5. V.I.E.R.N.E.S. en dorado (antes naranja). J.A.R.V.I.S. sigue celeste.
+6. ENLACE: si las dos están activas a la vez, se acercan al centro, giran una alrededor de la otra y se entrelazan:
+   líneas compartidas entre puntos cercanos de ambas y 12 paquetes de información que viajan de una a otra cambiando
+   de color (celeste↔dorado). El enlace dura mientras las DOS sigan activas (hasta la respuesta conjunta) y después se separan solas.
+
+Archivos: nube213.js (único archivo de código tocado), index.html (rótulo de versión), tests/test_301_orbes.py, tests/browser_301_orbes.py.
+Consumo: el enlace dibuja en un canvas superpuesto cada 40 ms solo cuando están juntas; si no, consulta cada 200 ms y no dibuja.
+Respeta pestaña oculta, movimiento reducido y botón de animación (no se enlaza en pausa).
+No toca servidor, proveedores, pagos, credenciales ni actualizador.
+
+Pruebas (Linux, Chromium headless, sin conexiones externas):
+- python -m unittest: 198 pruebas, 197 OK, 1 omitida (CV privado, igual que la 3.0.1 de J.A.R.V.I.S.).
+  tests/test_213.py: actualizado el color esperado de V.I.E.R.N.E.S. (naranja → dorado).
+- tests/browser_301_orbes.py (1024x540 y 390x844): reposo sin enlace; solo J.A.R.V.I.S. activo → solo ella cambia;
+  las dos activas → 10 muestras sin coincidir de forma, ≥4 formas distintas, enlace >0,9 y núcleos desplazados;
+  al volver a reposo → enlace 0 y núcleos en su lugar; sin desbordamiento ni errores JS.
+- node --check nube213.js OK.
+Pendiente (no lo cuento como hecho): medir CPU en la Lenovo real con el enlace activo; probar con app.js real y proveedor real.

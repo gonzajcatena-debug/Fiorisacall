@@ -1,0 +1,23 @@
+J.A.R.V.I.S. – VIERNES 1.10 — Revisión de VIERNES sobre 1.09 — 2026-12-01
+Base: JARVIS-VIERNES-1.09-WINDOWS.zip (intacta en Drive). Interfaz y funciones de 1.09 sin cambios salvo lo indicado.
+
+VERIFICACIÓN DE LA CONEXIÓN CON CHATGPT (plan109.py)
+Comparé el código contra la documentación oficial de OpenAI "Sign in with ChatGPT" (uso del plan en apps open-source y locales). Coincide: dynamic_agent_client con client_id emitido oaiapp_..., ext_agent_host_id estable, agent_name_hint solo en el primer registro, scopes "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct", resource https://api.openai.com/v1, PKCE S256 + state + nonce, redirect en http://127.0.0.1 (no localhost), validación del id_token con JWKS/issuer/audience/nonce, comprobación del scope antes de inferir, refresh sin scope y guardando el token rotado, store=false y stream=true, éxito solo con response.completed. No usa claves API. Sigue SIN probarse con la cuenta real.
+
+HALLAZGOS Y CORRECCIONES
+1. Bloqueo de 10 minutos al reiniciar (server.py) — IMPORTANTE para la prueba en la PC.
+   1.09 genera un código nuevo en cada arranque. Si quedaba abierta una pestaña de la sesión anterior, Chrome repetía el código viejo cada 500 ms; a los 10 fallos se bloqueaba 127.0.0.1 (todos los dispositivos) 10 minutos, incluso con el código correcto. Comprobado: 10 pedidos con el código viejo → el código correcto recibe 429.
+   Corrección: se cuentan intentos DISTINTOS. Repetir la misma credencial vieja no bloquea; 10 contraseñas diferentes en 10 minutos sí. Se actualizaron las 2 pruebas viejas que asumían el comportamiento anterior.
+2. Modelos del plan (plan109.py): pedía la lista de modelos en cada pregunta (una consulta extra cada vez). Ahora una vez por sesión; se vuelve a pedir si el modelo deja de existir.
+3. Límite de uso (plan109.py): los errores subscription_sharing_usage_limit_exceeded / subscription_sharing_usage_unavailable (documentados por OpenAI) se mostraban como "respuesta incompleta". Ahora el mensaje dice claramente que se alcanzó el límite del plan (compartido con ChatGPT y Codex) y que no se usa API paga.
+4. Formato de la consulta (plan109.py): 'input' pasa de texto plano a lista de mensajes {role, content}, como los ejemplos oficiales.
+5. Carpeta de datos (server.py, iniciar.py, respaldo109.py, update109.py): 1.10 usa la MISMA carpeta que 1.09 (DATA_VERSION='1.09'), así no se pierden la clave DPAPI, la autorización de ChatGPT ni el historial cifrado al actualizar. Antes estaba escrita a mano en tres archivos.
+6. Mensajes claros (iniciar.py, update109.py): si falta PREPARAR_WINDOWS.bat se indica qué hacer en vez de un error técnico; BUSCAR_ACTUALIZACION avisa que todavía no hay clave de publicación y que JARVIS debe estar cerrado.
+7. INICIO_AUTOMATICO_OPCIONAL.bat: acceso directo "JARVIS.lnk" sin número de versión, para que no queden accesos viejos al cambiar de versión.
+
+OBSERVACIONES PARA J.A.R.V.I.S. (no bloqueantes, sin cambios)
+- app.js 1.09 quitó el estado ERROR del núcleo; el error se ve solo en el chat. El requisito pedía estado explícito.
+- No hay "cerrar sesión" con revocación del refresh token (la documentación lo recomienda). Por ahora: desconectar la app desde la configuración de ChatGPT.
+- update109.checked() revisa enlaces simbólicos también en carpetas por encima de la instalación.
+- Acceso desde el iPhone fuera de casa: la documentación oficial cubre apps open-source y locales; para apps alojadas remotamente pide un formulario. Confirmar antes de habilitarlo.
+- El límite de 5 horas del plan Plus se comparte con todas las apps donde se use el plan.

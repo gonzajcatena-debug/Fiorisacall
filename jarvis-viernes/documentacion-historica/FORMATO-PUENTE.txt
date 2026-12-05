@@ -1,0 +1,5 @@
+Protocolo 1.07 (sin cambios en 1.08): solo importación explícita de texto ya respondido, no comandos ni consultas.
+Nombre: JV-RESPUESTA-<UUID>.json. Ejemplo:
+JV-RESPUESTA-437c738a-e68e-48d8-9bea-baf4f87f9635.json
+{"kind":"display_reply","id":"437c738a-e68e-48d8-9bea-baf4f87f9635","agent":"J.A.R.V.I.S.","question":"Prueba de enlace","answer":"Mensaje de prueba del buzón.","output":"pc"}
+agent: J.A.R.V.I.S. o VIERNES. output: pc, phone, both. Generar UUID nuevo por mensaje. El archivo se mantiene como registro; se deduplica por ID. La etiqueta IMPORTADO DE DRIVE identifica procedencia, no autentica quién escribió el mensaje. No se incluyen credenciales. Solo usar carpeta privada sincronizada. Máximo 500 archivos por escaneo, mantener el buzón acotado archivando antiguos fuera de la carpeta.

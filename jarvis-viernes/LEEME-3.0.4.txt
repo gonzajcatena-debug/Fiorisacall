@@ -1,0 +1,8 @@
+JARVIS-VIERNES 3.0.4 — instalar (incluye la 3.0.3)
+1. En Descargas dejá solo el ZIP 3.0.4.
+2. Compará el SHA-256 de la app con el del buzón (y el mail). Si coincide, tocá "✔ Aprobar e instalar". Si ves la página vieja, apretá Ctrl+F5.
+3. Cerrá J.A.R.V.I.S. – V.I.E.R.N.E.S. y ejecutá CONECTAR_CLAUDE.bat (doble clic) en la carpeta de la app:
+   - si no tenés Claude Code, escribí INSTALAR;
+   - se abre Claude: si pide iniciar sesión, elegí tu cuenta de Claude (suscripción); después escribí /exit;
+   - al final tiene que decir «V.I.E.R.N.E.S. quedó conectada con tu plan de Claude».
+4. Abrí la app, arriba elegí V.I.E.R.N.E.S. y preguntale algo.

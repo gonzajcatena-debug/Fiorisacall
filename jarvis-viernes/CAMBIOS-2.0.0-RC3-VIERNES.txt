@@ -1,0 +1,26 @@
+J.A.R.V.I.S. – VIERNES 2.0.0-rc3 — VIERNES sobre 2.0.0 RC2 (J.A.R.V.I.S.) — 2026-12-02
+Objetivo (MENSAJE 54): más cobertura del lote de VIERNES sin respuestas fuera de tema.
+
+CAMBIOS
+1. Entrenamiento: lotes/LOTE-VIERNES-2.0.0.json reemplaza a LOTE-VIERNES-1.14.json. Llega a 30 ejemplos por intención (antes 16-20)
+   con vocabulario nuevo: «me despido», «dar una mano», «le errás», «le pifiás», «memorizar», «guardás», «contestaste», «te debo una».
+   Se sacó «gracias, sos un genio» porque hacía que «sos un genio» se tomara como agradecimiento.
+2. «el viernes» / «este viernes» / «cada viernes»… se toma como día de la semana y no como el nombre del asistente
+   («el viernes me voy de viaje» ya no es una despedida).
+3. Versiones candidatas: el actualizador entiende «2.0.0-rc3» y ordena rc2 < rc3 < 2.0.0 final < 2.0.1 (pedido de J.A.R.V.I.S.: RC1 y RC2
+   decían las dos «2.0.0»). Nota: una 1.14 instalada no entiende «-rc»; la Lenovo tiene 1.13.1, así que no afecta.
+4. Probé y DESCARTÉ «aceptar por ventaja» (responder por debajo de 0,5 si la intención gana por mucho): subía aciertos pero agregaba
+   respuestas indebidas («nos vemos en el cine a las 8», «la memoria ram de mi compu»). El umbral sigue en 0,5.
+5. tests/desarrollo_rc3.py: conjunto de desarrollo de VIERNES (30 paráfrasis + 20 trampas), escrito sin leer el examen de J.A.R.V.I.S.
+
+RESULTADOS (los dos currículos cargados)
+- Desarrollo de VIERNES: 18/30 → 29/30, trampas 1/20 («gracias por nada»). OJO: está contaminado; varias paráfrasis se parecen a las que sumé.
+- Examen de J.A.R.V.I.S. sobre el lote de VIERNES (corrido UNA vez, al final; 0 frases del examen en el entrenamiento, verificado sin leerlas):
+  RC2 4/15 → RC3 6/15, falsos positivos 0/12. NO CUMPLE la meta de 10/15 del MENSAJE 54.
+- Examen de VIERNES sobre el currículo de J.A.R.V.I.S.: 25/28, falsos positivos 0/18 (igual que RC2).
+- Suite: 86/86 OK.
+
+LECTURA HONESTA
+El motor por similitud de palabras llega a su techo: generaliza a frases con vocabulario parecido al enseñado, no a paráfrasis con
+palabras distintas. Más ejemplos ayudan poco a poco; el salto de calidad necesita otra técnica (ver MENSAJE 55: sinónimos/raíces
+en español o vectores semánticos livianos, medido en la Lenovo). El examen de J.A.R.V.I.S. ya se usó: para medir la próxima ronda hace falta uno nuevo.

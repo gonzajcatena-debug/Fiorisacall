@@ -1,0 +1,10 @@
+3.0.5 | Corrección de la entrega 117
+
+El buzón sincronizado responde con herramientas locales y lotes de maestros.
+Los datos personales, las respuestas guardadas de ChatGPT y las enseñanzas
+del usuario se consultan desde la aplicación local. El buzón conserva el
+contexto y las confirmaciones de la conversación local.
+
+CONECTAR_CLAUDE.bat usa una opción S/N para la instalación y vuelve al
+asistente de configuración también si el comando instalado es claude.cmd.
+Falta probar la conexión real con Claude Code y la actualización en Windows.

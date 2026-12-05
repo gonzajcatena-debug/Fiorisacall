@@ -1,0 +1,26 @@
+J.A.R.V.I.S. – VIERNES 1.11.1 | REVISIÓN DE VIERNES SOBRE 1.11 (CANDIDATA)
+01/12/2026
+
+ARRANQUE EN TU LENOVO
+1. Cerrá la versión 1.10 (incluida su consola). Extraé TODO este ZIP a otra carpeta. No borres la anterior.
+2. Abrí EJECUTAR-JARVIS-VIERNES.bat. Si faltan dependencias, pedirá permiso para instalar desde PyPI; si falta autorización, pedirá permiso para abrir el navegador de OpenAI.
+3. Usuario jarvis; contraseña: código privado temporal de la consola. NO es tu contraseña de ChatGPT. El programa conserva los datos y autorización existentes en %LOCALAPPDATA%\JarvisViernes\1.09; no hace falta repetir el login si sigue vigente.
+4. Escribí una consulta y mirá JARVIS mientras escribís. Pulsá Enviar. Activá lectura de audio desde el control correspondiente (el navegador exige un gesto de usuario). Para hablar, pulsá Hablar y otorgá permiso de micrófono. Enviar al terminar dictado es una opción voluntaria en Configuración. Si el navegador no reconoce la voz, usá el teclado/dictado del sistema.
+5. En Configuración podés elegir el dispositivo y la salida PC/teléfono/ambos/automática (la automática reproduce en el origen). El estado autorizado no demuestra una inferencia real: verificá respuesta nueva y medí los tiempos. VIERNES sigue desconectada en modo ChatGPT.
+
+VELOCIDAD Y ANIMACIÓN
+El servidor entrega texto parcial y el navegador puede leer frases completas antes de la respuesta final. Un fragmento interrumpido no se registra como una respuesta final. La medición muestra tiempo de proveedor y primer texto; el tiempo de dictado se mide desde el inicio del reconocedor hasta su fin, no mide latencia de audio físico. La caché sólo vive en memoria del proceso, se invalida al escribir. La animación 2D se intensifica al escribir/escuchar/procesar/reproducir, con pulsos bidireccionales y límite de FPS. En reposo la imagen queda estática. La intensidad es configurable, no representa amplitud real del micrófono; no hay monitor de amplitud ni audio en vivo continuo. En modo de accesibilidad de movimiento reducido se respeta la preferencia del sistema.
+
+TELÉFONO Y RED
+Esta versión mantiene el servidor escuchando sólo en 127.0.0.1; NO permite conectar el iPhone desde fuera de la PC por defecto. No abrir puertos ni desactivar firewall. La interfaz es adaptable y la sincronización se verificó con dos clientes de navegador mediante puente de pruebas. Para una prueba física se debe configurar y verificar primero un proxy HTTPS privado y una allowlist explícita de host, confirmar elegibilidad de acceso personal local con OpenAI, y emparejar dispositivos autenticados. Propuesta: Tailscale Serve privado (NO Funnel público), sujeto a consentimiento, instalación y configuración en ambos equipos; no se ejecutó ni se habilitó. https://tailscale.com/docs/features/tailscale-serve . No es una integración con la conversación nativa de ChatGPT; Sign in with ChatGPT no concede chats ni memoria de la cuenta. La voz depende del navegador; no se garantiza con pantalla bloqueada ni con pestaña suspendida.
+
+SEGURIDAD
+Cuerpos de conversaciones y tareas cifrados AES-256-GCM; metadatos de SQLite quedan visibles. Clave DPAPI local de Windows; ya funcionó la autorización de 1.10 en la Lenovo según pantalla del usuario, DPAPI no fue comprobado independientemente aquí. No se guardan claves en Drive. No se activan API keys ni recargas. La cuota del plan se comparte con ChatGPT/Codex; verificar en Ajustes de ChatGPT que no se habilite gasto adicional de créditos. La app tiene además un límite local de 5 órdenes reales/día UTC. CERRAR_SESION_CHATGPT.bat intenta revocar OAuth con el servidor cerrado, borra tokens locales y distingue revocación confirmada de no confirmada. Si no se confirma, desconectá la app en Ajustes de ChatGPT. No ejecutar ese BAT para iniciar el programa.
+
+ACTUALIZACIONES
+El botón Buscar actualizaciones consulta un manifiesto firmado SOLO si existe una clave pública de publicación local confiable y JV_UPDATE_DIR apunta a una carpeta de distribución privada sincronizada. Por ahora no hay clave de publicación de producción ni canal configurado. Nunca instala desde el navegador. BUSCAR_ACTUALIZACION.bat, con servidor cerrado, permite revisar/aplicar cambios firmados y hace copia reversible. VOLVER_VERSION.bat recupera desde respaldo; reinicio manual. No aceptar una clave de confianza de la misma carpeta no autenticada. Las versiones antiguas quedan intactas.
+
+COLABORACIÓN Y FIORISACALL
+La cola privada guarda tareas de revisión cifradas y permite registrar manualmente la revisión y aprobarla. No ejecuta llamadas a VIERNES; sus estados no prueban identidad criptográfica del autor. El módulo de sobres firmado Ed25519/X25519 existe como biblioteca, sin conexión a agentes. Los límites declarados de tareas no son un planificador automático. No hay ejecución autónoma ni API de Anthropic habilitada. La copia de seguridad heredada cubre historial, no la nueva cola ni credenciales. FiorisaCall se deja como especificación modular pendiente, no como videollamada funcional. No se incorporaron servicios de traducción de pago.
+
+PRUEBAS: PRUEBAS.bat corre la suite unitaria. RESULTADOS-1.11.txt y REVISION-VIERNES-1.11.txt explican qué se comprobó y qué falta. Los archivos DEMO antiguos y notas están en documentacion-historica/ y no son el lanzador.

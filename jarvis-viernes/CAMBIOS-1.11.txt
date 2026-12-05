@@ -1,0 +1,10 @@
+1.11 — J.A.R.V.I.S. — 01/12/2026
+Base 1.10 de VIERNES preservada y validada independientemente.
+- server.py: caché acotada de 30 turnos en memoria con invalidación; estado de escritura sin texto de borrador; fragmentos y tiempo de primer texto/proveedor; no escribe cada fragmento a SQLite; error no se convierte en respuesta completada; cola cifrada y verificación de actualización de sólo lectura.
+- plan109.py: expone callback para fragmentos de Responses API (SSE), conserva flujo OAuth previo; cierre de sesión con descubrimiento de endpoint de revocación y validación del host; retiene registro de cliente/identidad, elimina tokens. Sin inferencia ni revocación real probada aquí.
+- app.js / index.html / style.css: panel compacto con ambos núcleos, micrófono y escritura visibles; pulsos 2D más contrastados y bidireccionales durante eventos, estado error, reposo estático; intensidad ajustable. Detección automática de tipo de dispositivo, selección manual, salida automática al origen, preferencia persistente; texto progresivo, cola de frases para lectura anticipada; intervalos de sondeo 350 ms activos / 1200 ms inactivos; envío opcional al finalizar dictado y timeout. No amplitud real ni conversación continua. Voz simulada en pruebas.
+- cola111.py: cola persistente de revisiones manuales cifrada con AES-GCM, flujo de aprobación, límites declarados, no automatiza llamadas.
+- EJECUTAR-JARVIS-VIERNES-1.11.bat: verifica Python y dependencias; consentimiento para instalarlas y guiar autorización; conserva ruta de datos. PRUEBAS.bat y CERRAR_SESION_CHATGPT.bat. Arranque opcional anterior conservado.
+- Referencias DEMO y documentación histórica fuera de la raíz. Imagen core.png idéntica a 1.10.
+- Actualizador firmado diferencial heredado, nuevo botón de verificación si se configura canal. Sin distribución firmada de producción ni instalación/reinicio automáticos.
+- Se conservan restricciones: nada de API paga, no red pública, VIERNES desconectada. No se configuró red privada, no se implementó FiorisaCall (ver propuesta). No se prometen reducciones de latencia de la inferencia externa.

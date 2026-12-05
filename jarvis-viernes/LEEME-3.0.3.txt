@@ -1,0 +1,4 @@
+JARVIS-VIERNES 3.0.3 — instalar (reemplaza a la 3.0.2-R2)
+1. En Descargas dejá solo el ZIP 3.0.3 (sacá los 3.0.2).
+2. Compará el SHA-256 de la app con el del mensaje del buzón (y el mail). Si coincide, tocá "✔ Aprobar e instalar". Si ves la página vieja, apretá Ctrl+F5.
+3. Probá: tocá Hablar, hablá con pausas cortas (no envía) y quedate 10 s callado (envía solo); o tocá "Terminar dictado".

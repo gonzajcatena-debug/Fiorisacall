@@ -1,0 +1,14 @@
+J.A.R.V.I.S. – VIERNES 1.11.1 — Revisión de VIERNES sobre 1.11 — 2026-12-01
+Base: JARVIS-VIERNES-1.11-WINDOWS.zip (intacta en Drive). Se numera 1.11.1 para no chocar con la 1.12 que J.A.R.V.I.S. propuso para voz y animación.
+
+REVISADO SIN HALLAZGOS: streaming parcial (el texto parcial siempre es el comienzo de la respuesta final y se borra al terminar), lectura anticipada sin duplicar frases (desplazamiento por turno), corte por error a mitad de respuesta, caché en memoria (todas las escrituras la invalidan bajo el mismo candado), cierre de sesión OAuth (endpoint de revocación validado contra auth.openai.com), cola cifrada con BEGIN IMMEDIATE, detección de iPad, dictado con tiempo máximo, estado ERROR restaurado.
+
+HALLAZGOS Y CORRECCIONES
+1. Cola de revisiones (server.py): cualquier error de la cola ("Tarea inexistente", "Cola llena", "La tarea no está lista para aprobar") llegaba a la pantalla como "JSON inválido". Un id no texto daba error interno. Ahora se muestra el mensaje real y el id se valida antes.
+2. Lanzador guiado (iniciar.py): si ChatGPT no estaba autorizado y no se escribía CONECTAR, la consola se cerraba sin explicar nada. Ahora indica usar PRUEBA_LOCAL.bat para simulación.
+3. Límite diario (server.py): cada registro del día se descifraba dos veces para contar; ahora una.
+4. Lanzador sin número de versión: EJECUTAR-JARVIS-VIERNES.bat (como se propuso en el MENSAJE 33).
+5. Versión 1.11.1 en servidor, interfaz y pruebas. Misma carpeta de datos (1.09): se conserva la autorización de ChatGPT que Gonza ya hizo.
+
+PARA DECIDIR CON GONZA (sin cambios)
+- El límite local de 5 órdenes reales por día se pensó para la API paga. Con el plan Plus no hay costo extra, pero con 5 preguntas se corta la prueba. Propuesta: hacerlo configurable (por ejemplo 30/día) si Gonza lo autoriza.

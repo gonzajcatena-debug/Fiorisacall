@@ -1,0 +1,88 @@
+BASE 1.08 ORIGINAL
+test_real_cap_persists_and_demo_unaffected (test_105.Revision105.test_real_cap_persists_and_demo_unaffected) ... ok
+test_drive_import_no_provider_calls_duplicate_and_invalid (test_107.Revision107.test_drive_import_no_provider_calls_duplicate_and_invalid) ... ok
+test_output_route_and_idempotence (test_107.Revision107.test_output_route_and_idempotence) ... ok
+test_cache_skips_unchanged_and_retries_partial (test_108.Revision108.test_cache_skips_unchanged_and_retries_partial) ... ok
+test_host_header (test_108.Revision108.test_host_header) ... ok
+test_imported_text_not_sent_to_apis (test_108.Revision108.test_imported_text_not_sent_to_apis) ... ok
+test_new_file_imported_with_more_than_500 (test_108.Revision108.test_new_file_imported_with_more_than_500) ... ok
+test_01_jarvis_to_viernes (test_bridge.BridgeTests.test_01_jarvis_to_viernes) ... ok
+test_02_viernes_to_jarvis (test_bridge.BridgeTests.test_02_viernes_to_jarvis) ... ok
+test_03_direct (test_bridge.BridgeTests.test_03_direct) ... ok
+test_04_auto_simple (test_bridge.BridgeTests.test_04_auto_simple) ... ok
+test_05_auto_complex (test_bridge.BridgeTests.test_05_auto_complex) ... ok
+test_06_both (test_bridge.BridgeTests.test_06_both) ... ok
+test_07_duplicate (test_bridge.BridgeTests.test_07_duplicate) ... ok
+test_08_conflict (test_bridge.BridgeTests.test_08_conflict) ... ok
+test_09_invalid (test_bridge.BridgeTests.test_09_invalid) ... ok
+test_10_persistence (test_bridge.BridgeTests.test_10_persistence) ... ok
+test_11_context (test_bridge.BridgeTests.test_11_context) ... ok
+test_12_failure (test_bridge.BridgeTests.test_12_failure) ... ok
+test_13_lock (test_bridge.BridgeTests.test_13_lock) ... ok
+test_14_demo_marker (test_bridge.BridgeTests.test_14_demo_marker) ... ok
+test_15_provider_payloads (test_bridge.BridgeTests.test_15_provider_payloads) ... ok
+test_16_missing_config (test_bridge.BridgeTests.test_16_missing_config) ... ok
+test_17_http (test_bridge.BridgeTests.test_17_http) ... ok
+test_auth_and_validation (test_live.LiveTests.test_auth_and_validation) ... ok
+test_expiration (test_live.LiveTests.test_expiration) ... ok
+test_image (test_live.LiveTests.test_image) ... ok
+test_presence_shared (test_live.LiveTests.test_presence_shared) ... ok
+test_two_clients_running (test_live.LiveTests.test_two_clients_running) ... ok
+test_cache (test_revision.RevisionTests.test_cache) ... ok
+test_lock_and_expiry (test_revision.RevisionTests.test_lock_and_expiry) ... ok
+test_parallel_lock (test_revision.RevisionTests.test_parallel_lock) ... ok
+test_restart_recovers_old_turn (test_revision.RevisionTests.test_restart_recovers_old_turn) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 34.482s
+
+OK
+
+1.09 REGRESIONES Y NUEVAS
+test_real_cap_persists_and_demo_unaffected (test_105.Revision105.test_real_cap_persists_and_demo_unaffected) ... ok
+test_drive_import_no_provider_calls_duplicate_and_invalid (test_107.Revision107.test_drive_import_no_provider_calls_duplicate_and_invalid) ... ok
+test_output_route_and_idempotence (test_107.Revision107.test_output_route_and_idempotence) ... ok
+test_cache_skips_unchanged_and_retries_partial (test_108.Revision108.test_cache_skips_unchanged_and_retries_partial) ... ok
+test_host_header (test_108.Revision108.test_host_header) ... ok
+test_imported_text_not_sent_to_apis (test_108.Revision108.test_imported_text_not_sent_to_apis) ... ok
+test_new_file_imported_with_more_than_500 (test_108.Revision108.test_new_file_imported_with_more_than_500) ... ok
+test_backup (test_109.Test109.test_backup) ... ok
+test_identity (test_109.Test109.test_identity) ... ok
+test_plan_locked (test_109.Test109.test_plan_locked) ... ok
+test_sqlite (test_109.Test109.test_sqlite) ... ok
+test_update (test_109.Test109.test_update) ... ok
+test_vault (test_109.Test109.test_vault) ... ok
+test_01_jarvis_to_viernes (test_bridge.BridgeTests.test_01_jarvis_to_viernes) ... ok
+test_02_viernes_to_jarvis (test_bridge.BridgeTests.test_02_viernes_to_jarvis) ... ok
+test_03_direct (test_bridge.BridgeTests.test_03_direct) ... ok
+test_04_auto_simple (test_bridge.BridgeTests.test_04_auto_simple) ... ok
+test_05_auto_complex (test_bridge.BridgeTests.test_05_auto_complex) ... ok
+test_06_both (test_bridge.BridgeTests.test_06_both) ... ok
+test_07_duplicate (test_bridge.BridgeTests.test_07_duplicate) ... ok
+test_08_conflict (test_bridge.BridgeTests.test_08_conflict) ... ok
+test_09_invalid (test_bridge.BridgeTests.test_09_invalid) ... ok
+test_10_persistence (test_bridge.BridgeTests.test_10_persistence) ... ok
+test_11_context (test_bridge.BridgeTests.test_11_context) ... ok
+test_12_failure (test_bridge.BridgeTests.test_12_failure) ... ok
+test_13_lock (test_bridge.BridgeTests.test_13_lock) ... ok
+test_14_demo_marker (test_bridge.BridgeTests.test_14_demo_marker) ... ok
+test_15_provider_payloads (test_bridge.BridgeTests.test_15_provider_payloads) ... ok
+test_16_missing_config (test_bridge.BridgeTests.test_16_missing_config) ... ok
+test_17_http (test_bridge.BridgeTests.test_17_http) ... ok
+test_auth_and_validation (test_live.LiveTests.test_auth_and_validation) ... ok
+test_expiration (test_live.LiveTests.test_expiration) ... ok
+test_image (test_live.LiveTests.test_image) ... ok
+test_presence_shared (test_live.LiveTests.test_presence_shared) ... ok
+test_two_clients_running (test_live.LiveTests.test_two_clients_running) ... ok
+test_cache (test_revision.RevisionTests.test_cache) ... ok
+test_lock_and_expiry (test_revision.RevisionTests.test_lock_and_expiry) ... ok
+test_parallel_lock (test_revision.RevisionTests.test_parallel_lock) ... ok
+test_restart_recovers_old_turn (test_revision.RevisionTests.test_restart_recovers_old_turn) ... ok
+
+----------------------------------------------------------------------
+Ran 39 tests in 33.909s
+
+OK
+
+Chromium DOM: destinos PC/teléfono/ambos con síntesis simulada, PC y móvil, imágenes, controles visibles, envío y sincronización, colaboración, reposo; sin errores JS. HTTP real vía puente de prueba. Navegación, CSP, micrófono y voz no verificados.
+Después de las pruebas: cambios menores de BAT/documentación y confirmación previa a exportar JSON; sintaxis JS y Python revalidada.

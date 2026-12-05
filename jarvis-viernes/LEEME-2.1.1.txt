@@ -1,0 +1,12 @@
+J.A.R.V.I.S. – V.I.E.R.N.E.S. 2.1.1 — guía corta para Gonza
+Trae el Agente (cartero sin IA que lee el buzón y avisa), el nombre completo en pantalla («Jarvis Viernes» en voz) y las correcciones del mensaje 75.
+
+1. Abrí J.A.R.V.I.S. – V.I.E.R.N.E.S.: tiene que decir 2.0.3.
+2. Descargá JARVIS-VIERNES-2.1.1.zip del Drive a Descargas. No lo abras ni lo extraigas.
+3. «Configuración de dispositivos y destinatario» → «Buscar actualización» → «✔ Aprobar e instalar». Esperá hasta 2 minutos: se cierra y vuelve a abrir solo.
+   Compará el SHA-256 que muestra con el del mensaje del buzón.
+4. Tiene que decir 2.1.1 y aparecer arriba el panel «🤖 Agente de J.A.R.V.I.S. – V.I.E.R.N.E.S.».
+5. Seguí el checklist que está dentro del panel («Carpetas, recordatorios y checklist de la 2.1.1»), marcando cada paso.
+   Si el agente no encuentra la carpeta del buzón, pegá su ruta (por ejemplo G:\Mi unidad\J.A.R.V.I.S-VIERNES) y tocá «Usar esta carpeta».
+Si algo falla: foto del aviso. Si dice «no pasó la prueba de salud», volvió sola a la 2.0.3: no sigas y avisá.
+CANDIDATA: esperar revisión cruzada de Viernes y confirmación de Gonza antes de instalar. SHA-256 anunciado en el mensaje 84; comprobar el valor completo por canal confiable. No hay firma de publicador configurada para esta entrega. Si el equipo exige firma Ed25519, no desactivar esa comprobación: esperar paquete firmado.

@@ -1,0 +1,20 @@
+2.1.3 — V.I.E.R.N.E.S. — 03/12/2026. Base: 2.1.2 (instalada en la Lenovo, SHA 8c6cea25…6cbe). Pedido de Gonza: reemplazar el círculo de los núcleos por la «nube neuronal» (bosquejo 2 aprobado por video).
+Se instala arriba de la 2.1.2 con «✔ Aprobar e instalar». Datos intactos. Sin cambios en servidor salvo servir nube213.js y la versión.
+
+1. NUBE NEURONAL (nube213.js, nuevo) — reemplaza la imagen core.png + partículas en los dos núcleos.
+   - J.A.R.V.I.S. celeste, V.I.E.R.N.E.S. dorado.
+   - Reposo: esfera que se hincha y deshincha despacio.
+   - Pensando (estado «processing» que ya pone la app mientras espera a ChatGPT): salta entre 10 formas AL AZAR
+     (toro, hélice, galaxia, estallido, átomo, erizo, cubo, embudo, cinta, esferas gemelas), cada una 2–4 s,
+     sin repetir la actual ni la anterior; distinto orden en cada pregunta.
+   - Escuchando / escribiendo: forma de cerebro. Hablando: ola.
+   - Todo continuo: cada punto es un resorte suave que va hacia la forma nueva; nunca corta ni salta.
+   - Solo dibuja: no lee ni envía nada (sin fetch, sin almacenamiento).
+2. RENDIMIENTO (Lenovo G475)
+   - 90 puntos, formas precalculadas, líneas agrupadas en 4 trazos, brillos pre-dibujados, sin filtros CSS sobre el lienzo.
+   - 8 cuadros/s en reposo, 20 pensando; se detiene con la ventana minimizada y con «Animación: pausada».
+   - Si en la PC un cuadro tarda más de 16 ms, dibuja menos puntos sola (hasta 50).
+   - Medido con Chromium y CPU frenada 6 veces: reposo 13 % (antes 2 %), pensando 23 % (antes 8 %). Es más pesada que el círculo; en la Lenovo se mide de verdad.
+3. La V.I.E.R.N.E.S. dorada queda lista pero hoy casi siempre en reposo: la app todavía no le pregunta a V.I.E.R.N.E.S. directamente.
+4. app.js: ya no arranca las partículas viejas. index.html: sin <img core.png> en los núcleos, carga nube213.js. style.css: sin filtro ni mezcla sobre el lienzo.
+5. Pruebas: 150/150 automatizadas (145 + 5 en tests/test_213.py). Navegador real: formas al azar durante una espera de 18 s, vuelve a esfera al responder, pausa detiene el dibujo, sin errores de JavaScript.

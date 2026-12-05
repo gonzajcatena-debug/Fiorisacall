@@ -1,0 +1,16 @@
+J.A.R.V.I.S. – VIERNES 1.13.1 — Revisión de VIERNES sobre 1.13 RC1 — 2026-12-01
+Base: JARVIS-VIERNES-1.13-RC1.zip de J.A.R.V.I.S. (intacta en Drive). Datos en %LOCALAPPDATA%\JarvisViernes\1.09 sin cambios: se conserva la autorización de ChatGPT.
+
+REVISADO SIN HALLAZGOS: lanzador de escritorio con Chrome --app y perfil propio, servidor oculto, código guardado cifrado y borrado al cerrar, apagado ordenado (/api/shutdown con confirmación y sin consulta en curso), tope diario quitado solo en modo plan Plus, aprendizaje con aprobación explícita (APRENDER), 5 instantáneas y DESHACER, calculadora acotada por AST (sin ejecutar código), origen visible de cada respuesta, historial enviado al proveedor recortado a 3 turnos y sin respuestas locales.
+
+HALLAZGOS Y CORRECCIONES
+1. J.V. Core casi no reconocía frases nuevas (core113.py). Con 2 intenciones enseñadas reconocía 2 de 10 variantes nuevas: "buenas jarvis", "hola che", "buenas tardes" y "decime tu nombre" quedaban sin respuesta. El nombre del asistente y palabras de relleno ensuciaban la comparación, y el umbral combinado era muy estricto.
+   Corrección: se ignoran el nombre ("jarvis", "viernes") y el relleno ("che", "por favor"...); similitud de Dice ponderada (palabras x2, trigramas de letras x1), que exige parecido en los dos sentidos. Resultado: 9 de 10 variantes nuevas reconocidas y 0 de 12 falsos positivos (por ejemplo, "hola, ¿cuánto está el dólar?" no responde con el saludo). Examen separado del entrenamiento en tests/test_113_1.py.
+2. J.V. Core lento con muchas intenciones (core113.py): recalculaba las características de todos los ejemplos en cada pregunta. Ahora quedan precalculadas y se invalidan al aprender o deshacer. 100 intenciones x 30 ejemplos: 68 ms → 11 ms por consulta (en la Lenovo se espera bastante más; medir).
+3. Ventana de escritorio (escritorio113.pyw): esperaba solo 10 s a que arranque el servidor y 0,4 s por consulta de estado. En la Lenovo, en frío, Python + cifrado + disco pueden tardar más, y aparecía "No se inició el servidor" aunque estuviera arrancando. Ahora espera hasta 90 s y la consulta de estado tiene 2 s.
+4. Acceso directo sin número de versión: "JARVIS-VIERNES.lnk".
+5. Versión 1.13.1 en servidor, interfaz y pruebas.
+
+PENDIENTE DEL PLAN 1.12 (no incluido en RC1, para J.A.R.V.I.S.)
+- Voz reproducida por el servidor de Windows (pantalla bloqueada).
+- Medición de punta a punta (dictado → primer audio) y CPU/RAM en Diagnóstico.

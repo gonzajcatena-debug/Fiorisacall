@@ -1,0 +1,52 @@
+J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.1.2 (V.I.E.R.N.E.S.) — base: 3.1.1 aprobada
+==========================================================================
+
+1. NUNCA MÁS «CERRÁ LA INSTANCIA ANTERIOR» NI REINICIAR LA PC (prioridad 1)
+   - Causa probable en la Lenovo: con una importación o examen grande, el servidor tardaba más de 2 s en contestar;
+     el icono creía que no había ninguno, borraba sus datos de conexión y arrancaba otro que chocaba con el candado.
+   - El icono espera hasta 6 s por respuesta (antes 2 s) y, si el candado está tomado, espera 20 s más.
+   - El servidor deja anotado su número de proceso (instancia312.json). Si sigue sin responder, el icono pregunta
+     «Jarvis ya está abierto pero no responde. ¿Cerrarlo y volver a abrirlo?» y, con tu Sí, lo cierra y abre uno nuevo.
+     Solo cierra un proceso que de verdad sea Jarvis (iniciar.py), nunca otro programa con un número viejo.
+   - Si estaba importando ejercicios, lo importado queda guardado: después se toca «Retomar importación».
+   - Nuevos botones arriba: «↻ Reiniciar Jarvis» (se cierra y se abre solo) y «⏻ Apagar Jarvis».
+     Aviso visible: cerrar la ventana NO apaga Jarvis. Reiniciar se niega si hay importación/examen en curso.
+
+2. INTERFAZ
+   - Manito (cursor) en títulos desplegables y botones.
+   - Capacitación: si en «Importar» elegís un archivo EXAMEN (o en «Examen» uno CAPACITACION), avisa y NO envía nada.
+   - Al elegir archivos dice cuántos elegiste. Ayuda para elegir varios: clic, Shift + clic en el último.
+
+3. CONECTAR V.I.E.R.N.E.S. DESDE LA APP (Claude con tu plan, sin API paga)
+   - Panel «🟠 Conectar V.I.E.R.N.E.S.»: pasos numerados, botón que abre la ventana de CONECTAR_CLAUDE.bat y botón «Probar».
+   - Dice en qué paso estás: falta instalar Claude Code / falta iniciar sesión / probando / conectada / motivo del error.
+
+4. VOZ: MANEJAR LA PANTALLA HABLANDO («🗣 Modo voz»)
+   - Solo actúa si la frase EMPIEZA con «Jarvis» (responde ChatGPT) o «Viernes» (responde V.I.E.R.N.E.S.).
+     «Mañana es viernes, tengo gimnasio» no hace nada.
+   - Órdenes: andá a / abrí / cerrá (Job Hunter, capacitación, aprendizaje, agente, configuración, conversación),
+     bajá / subí / arriba de todo, elegí ChatGPT / V.I.E.R.N.E.S. / automático, leé la última respuesta,
+     modo silencioso / hablá, mostrame la pantalla secundaria / volvé, apagá el micrófono.
+     Cualquier otra cosa es una pregunta y se envía a quien nombraste.
+   - Siempre muestra «Entendí: …». Indicador de micrófono encendido. Se pausa mientras Jarvis habla (no se escucha a sí mismo).
+     Se apaga solo tras 3 minutos sin órdenes.
+   - Apagar, borrar, instalar, aprobar, enviar, postular o pagar NUNCA se hacen por voz: se confirman con el botón en pantalla.
+   - Voz local opcional (INSTALAR_VOZ.bat, gratis): reconocedor Vosk en la PC; el audio no sale de la computadora.
+     Sin instalarla, se usa el dictado de Chrome y se avisa que el audio va a Google.
+   - Perfil de voz (experimental, Configuración): 3 frases; guarda solo una huella numérica cifrada, NO clona la voz.
+     Con perfil, el modo voz ignora otras voces.
+
+5. ORBES
+   - Mientras escucha, las nubes bajan un poco (señal de que está escuchando).
+   - «Modo orbe (prueba)»: pantalla secundaria con las nubes grandes. APAGADO por defecto: se habilita en Configuración.
+     Sale con Esc, «✕ Pantalla normal» o «Jarvis, volvé».
+
+NO CAMBIA: memoria, capacitación (3581 ejercicios), examen, historial, sesión de ChatGPT, Job Hunter, agente, actualizador.
+
+PRUEBAS (en la nube de V.I.E.R.N.E.S., Linux)
+   - 263 pruebas anteriores: OK. 25 pruebas nuevas (tests/test_312.py): OK.
+   - Navegador real (Chromium): 17 controles de pantalla OK (órdenes por voz, modo orbe, avisos de archivos, Reiniciar,
+     Conectar V.I.E.R.N.E.S.) y micrófono simulado enviando audio a la voz local (con motor simulado): OK.
+   - Proceso real colgado que toma el candado: el icono lo detecta y lo cierra con permiso: OK (Linux).
+   - NO PROBADO AQUÍ: micrófono real, Vosk con los modelos reales (la red de esta nube bloquea su descarga),
+     taskkill/PowerShell de Windows y la ventana de CONECTAR_CLAUDE.bat. Se prueban en la Lenovo (checklist c17–c22).

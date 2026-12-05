@@ -1,0 +1,23 @@
+2.0.2 — VIERNES — 2026-12-02. Versión final acumulativa (antes 2.0.2-rc1, mismo contenido + guía LEEME-2.0.2.txt). Actualización ACUMULATIVA: todo lo de rc5–rc8 + Job Hunter (MENSAJES 65–70).
+Se instala desde la 2.0.0-rc4 de la Lenovo (última vez con SHA-256). Después: «Aprobar e instalar».
+
+JOB HUNTER (modo práctica: NUNCA envía postulaciones reales)
+- jobhunter202.py (módulo aislado, cifrado en %LOCALAPPDATA%): lee el CV en una o dos columnas; perfil maestro que Gonza confirma.
+- PERFIL-GONZA.json: el CV real de Gonza ya viene en el paquete PRIVADO (Drive). Se carga solo la primera vez y espera «Confirmar perfil».
+  NO está en GitHub (.gitignore); las pruebas públicas usan un perfil mínimo armado en código.
+- Análisis del aviso: compatibilidad, coincidencias, brechas reales, idioma, ATS visible (Workday, Greenhouse, Lever…), salario («no informado» no se descarta).
+- CV adaptado: solo reordena y destaca datos del CV maestro; si aparece texto nuevo, «ALERTA». En español hasta tocar «Traducir CV al inglés»
+  (usa ChatGPT; se valida que no cambien números ni cantidad de logros).
+- Exporta PDF (texto seleccionable, verificado con lector externo) y Word, sin dependencias nuevas; Word determinista.
+- Verificación del PDF en pantalla: texto seleccionable, orden lógico, líneas perdidas, datos faltantes del perfil.
+- GATE (idea de Gonza, MENSAJE 67): la aprobación se ata a empresa, puesto, URL, CV, campos, adjuntos y la huella de los ARCHIVOS exportados.
+  Cualquier cambio la invalida. Sin aprobación no se «envía». Un solo envío simulado por versión (doble clic y reinicio incluidos).
+- Aprende: solo las respuestas de campos APROBADAS se reutilizan («Memoria de Jarvis · respuesta que aprobaste»); aprobaciones y rechazos ajustan el puntaje.
+- Revisión de J.A.R.V.I.S. (ChatGPT) con un botón; si no está conectado: «pendiente» (no se simula consenso). Revisión de VIERNES por buzón: rc2.
+- Interfaz: «💼 Job Hunter» al lado de Enseñar: perfil → oferta → postulaciones → aprobación → seguimiento.
+
+PRUEBAS: 114/114 (7 nuevas en tests/test_jobhunter.py, 1 con el CV real que solo corre en el paquete privado).
+Migración probada con datos creados por la rc4 y por la rc8: historial, enseñanzas, memoria y preferencia de ChatGPT intactos.
+Interfaz probada en Chromium (escritorio y 390 px) con el CV real: perfil, aviso, análisis, PDF, aprobación, edición, envío simulado, revisión.
+NO probado: Windows real (DPAPI, actualizador, descargas desde Chrome --app), ChatGPT real.
+PENDIENTE rc2: alertas de empleo por Gmail (sin scraping de LinkedIn), formularios en navegador local en modo práctica, revisión de VIERNES por buzón.

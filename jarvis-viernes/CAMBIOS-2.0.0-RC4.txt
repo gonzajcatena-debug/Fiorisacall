@@ -1,0 +1,15 @@
+J.A.R.V.I.S.–VIERNES 2.0.0-rc4 | Revisión de la entrega 55
+
+- El actualizador ZIP y el canal firmado de carpeta sincronizada usan el mismo
+  orden de versiones. 2.0.0-rc4 es posterior a rc3 y anterior a la versión final.
+- Si una actualización conserva en disco el lote antiguo de Viernes, el
+  catálogo ofrece el nuevo. El archivo antiguo queda disponible en disco y los
+  ejemplos ya aprobados se conservan.
+- Los dos exámenes conservan los resultados de RC3: 25/28 y 6/15, con 0 falsos
+  positivos en 30 consultas ajenas. Se comprobó la reapertura de 249 ejemplos
+  de 10 intenciones desde un almacén cifrado de prueba en Linux.
+
+Para pasar desde la RC2 original, cerrá Jarvis y extraé este ZIP en una carpeta
+nueva. La RC2 original declara 2.0.0 final y no puede actualizar automáticamente
+a una candidata. Falta probar en la Lenovo el reinicio, el acceso recordado
+con DPAPI y la marcha atrás del actualizador en Windows.

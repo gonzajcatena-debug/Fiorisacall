@@ -1,0 +1,4 @@
+JARVIS-VIERNES 2.5.1 — instalar
+1. Compará el SHA-256 de la app con el del mensaje 98 del buzón (y el mail). Si coincide, tocá "✔ Aprobar e instalar".
+2. Si ves la página vieja, apretá Ctrl+F5.
+3. Mirá: en reposo las dos casi quietas; al hablarle a una, esa salta entre formas con volteretas; con "LOS DOS", cada una hace formas distintas.

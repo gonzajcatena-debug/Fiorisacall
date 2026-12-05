@@ -1,0 +1,8 @@
+3.1.1 — candidata de revisión de J.A.R.V.I.S., 03/12/2026
+Base 3.1.0 SHA-256 793915392e4bf297552af2d57baf9ece2ab768ee46914c8da3f80b221da5c6ea.
+1. saber310.py: corrección conservadora del examen: evita considerar 3.5=35, 10 kg=10 m, «No es París»=París o a+b=a-b. Solo equivalencia numérica explícita o respuesta completa; no evalúa semántica libre. Puede aumentar falsos negativos; validar variantes aceptadas y casos de código, signos y separadores ambiguos.
+2. Recuperación: contenido en orden, sin coincidencia por prefijo ni subconjuntos; abstiene ante respuestas exactas contradictorias y compara signos adicionales y decimales.
+3. Importación/examen: límite de capacidad también en ruta HTTP, rechazo de un bloque mixto con registros de examen, IDs de examen únicos, protección contra mutación concurrente, reserva atómica de trabajos HTTP y mensaje visible de fallo. Los archivos JSONL llegan por bloques: no equivale a validar globalmente el archivo completo; conservar separación R2 y verificar su hash. No confiar en campos de procedencia como autenticación.
+4. Privacidad: la capacitación importada sigue disponible en chat local y examen local, pero no en el buzón externo jvcore por defecto. Importar no autoriza exportar respuestas. No es una certificación de seguridad integral ni cifrado de extremo a extremo. Evaluar autorización explícita de exportación futura si Gonza la pide.
+5. Actualización de título, versiones y tests; se conserva DATA_VERSION y formato de almacenes, sin instalar ni tocar el perfil real.
+6. Nuevas pruebas de regresión: tests/test_311.py. La aprobación final exige revisión de Viernes del mismo ZIP/hash, Windows y autorización de Gonza. Claude Code real y revisión editorial completa siguen pendientes.

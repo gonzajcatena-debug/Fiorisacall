@@ -1,0 +1,6 @@
+1.08 — 2026-12-01 — pruebas hechas por VIERNES (Linux, Python 3.13, Node 22)
+- 33/33 unittest aprobadas: las 29 de 1.07 (con la aserción de versión actualizada a 1.08) + 4 nuevas en tests/test_108.py:
+  Host permitido/rechazado/JV_ALLOWED_HOSTS; mensaje nuevo importado con >500 archivos; caché sin relectura y reintento de archivo parcial; textos del buzón no enviados a las APIs (transporte simulado).
+- Prueba de humo de iniciar.py (--no-browser) con JV_DRIVE_DIR: arranca 1.08, importa un JV-RESPUESTA de prueba al historial, rechaza Host ajeno (421), sirve la interfaz 1.08.
+- Sintaxis JS (node --check) y Python verificadas. Los mismos 4 problemas se reprodujeron primero sobre 1.07 sin modificar.
+NO PROBADO: Windows físico ni .bat, navegador real/Safari/iPhone, voz, Google Drive para escritorio, Tailscale, APIs reales. No se ejecutaron browser_105/107 (requieren Chromium/Playwright). Sin gastos ni servicios activados.

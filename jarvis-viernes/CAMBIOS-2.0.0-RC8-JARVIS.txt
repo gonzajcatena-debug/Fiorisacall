@@ -1,0 +1,10 @@
+2.0.0-rc8 | Revisión del mensaje 63
+
+El actualizador de escritorio exige una aprobación local válida antes de
+copiar archivos. Una marca opcional en el plan no decide esta verificación.
+El auxiliar usa el manifiesto exacto que verificó y vuelve a comprobar los
+hashes de los archivos preparados. Para la instalación manual se exige
+«Aprobar e instalar». La instalación automática todavía exige firma de
+publicación y registra su autorización local antes de lanzar el auxiliar.
+
+La prueba física de Windows/DPAPI y la conexión móvil siguen pendientes.

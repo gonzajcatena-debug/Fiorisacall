@@ -1,0 +1,2 @@
+JARVIS-VIERNES 3.1.1 — CANDIDATA, NO INSTALAR HASTA DOBLE OK Y AUTORIZACION DE GONZA.
+Ver CAMBIOS-3.1.1-JARVIS.txt. Se mantiene el flujo descrito en LEEME-3.1.0.txt; usar el panel 3.1.1. Realizar el examen antes y después solo en perfil de prueba. No importar los 1.500 registros reservados a capacitación. No habilitar exportación por buzón de conocimientos importados sin permiso. Los resultados anteriores del corrector 3.1.0 no son comparables sin repetir la evaluación con el mismo corrector.

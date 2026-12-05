@@ -1,0 +1,4 @@
+1.07 — 2026-12-01
+29/29 pruebas unittest aprobadas tras actualizar la aserción de versión de 1.06 a 1.07; incluye 27 anteriores, destino de audio/validación/idempotencia e importación Drive/duplicados sin llamadas a proveedores.
+Chromium mediante puente HTTP de prueba: dos ventanas, 3 destinos (PC/teléfono/ambos), reproducción simulada mediante sustituto speechSynthesis, envío, selección de agente, intercambio, reposo, imágenes y controles, sin errores JS. No equivale a probar audio real, Safari físico, navegación directa ni HTTPS privado.
+Sintaxis JS y Python verificada. No se ejecutó BAT en Windows, no se probaron APIs o Codex con credenciales reales. No se ha configurado Google Drive para escritorio ni Tailscale en PC del usuario. Buzón es importación explícita, no sincronización nativa ni bidireccional de ChatGPT/Claude; no despierta modelos. No gastos activados.

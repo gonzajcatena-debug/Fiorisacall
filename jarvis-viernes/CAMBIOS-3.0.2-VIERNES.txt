@@ -1,0 +1,14 @@
+J.A.R.V.I.S. – V.I.E.R.N.E.S. 3.0.2 (VIERNES, 03/12/2026) — base: JARVIS-VIERNES-3.0.1.zip instalada (SHA d629b41b...4147)
+Pedido de Gonza al probar la 3.0.1 en la Lenovo:
+1. "Solo te deja hablar un par de segundos y se corta." Causa: app.js usaba SpeechRecognition con continuous=false; el navegador termina el dictado en la primera pausa.
+   Corrección (app.js): continuous=true. El dictado termina con el botón "■ Terminar dictado" o tras 6 s sin voz (SILENCIO_MS=6000, pedido de Gonza; la primera entrega 3.0.2 tenía 4 s).
+   Si el navegador lo corta antes, se reanuda solo, sin perder el texto. Máximo 2 min por dictado. Se mantiene el envío automático y el aviso de una sola palabra.
+2. "No cambia la forma, siempre hace la misma." Causa: las nubes solo se transforman mientras están activas (escuchando, pensando, hablando). Con el dictado cortado a los 2 s
+   y respuestas instantáneas de la memoria, casi siempre se veía la esfera de reposo. Corrección: con el dictado largo la nube activa se transforma todo el tiempo que hablás;
+   además el cambio de forma es más seguido (J.A.R.V.I.S. cada 0,7–1,4 s, antes 1–2 s; V.I.E.R.N.E.S. cada 0,9–1,7 s, antes 1,3–2,4 s), pedido expreso de Gonza.
+3. Versión 3.0.2 (server.py, index.html, checklist del agente). Tests de versión actualizados. Nuevos: tests/test_302.py y tests/browser_302_dictado.py.
+No toca servidor (salvo VERSION), proveedores, pagos, credenciales, memoria ni actualizador.
+REVISIÓN R2 (03/12, pedido de Gonza): silencio para cortar solo = 6 s. Reemplaza a JARVIS-VIERNES-3.0.2.zip (2d6431a1...), que no se instala.
+PRUEBAS (Linux, Chromium headless, micrófono simulado): unittest 200, 199 OK, 1 omitida (CV privado); browser_302_dictado OK (corte del navegador a los 2 s → reanuda;
+6 s de silencio → termina (a los 4,5 s sigue escuchando) con el texto completo; botón Terminar corta en el acto); browser_301_orbes OK; browser_300 OK; node --check OK.
+NO PROBADO: micrófono real en la Lenovo (Edge/WebView2), CPU, proveedores reales. Sin firma.
