@@ -69,14 +69,14 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
 (function(){
   var TABS=[['hoy','Hoy'],['comida','Comida'],['gym','Gym'],['rutina','Rutina'],['hist','Historial']];
   var DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
-  var tab='hoy', date=today(), days={}, settings={kcal:2200,prot:140,sedes:['Unicenter','Center Norte'],routine:{},routineText:'',equiv:{}}, store=null, saveTimers={};
+  var histEx='',tab='hoy', date=today(), days={}, settings={kcal:2200,prot:140,sedes:['Unicenter','Center Norte'],routine:{},routineText:'',equiv:{},supps:['Creatina','Proteína'],cycle:'',stdDay:[]}, store=null, saveTimers={};
 
   function today(){var d=new Date();return fmt(d)}
   function fmt(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function shift(s,n){var p=s.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]+n);return fmt(d)}
   function uid(){return Math.random().toString(36).slice(2,9)}
   function num(v){var n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0}
-  function day(d){return days[d]||(days[d]={date:d,meals:[],ex:[],weight:0})}
+  function day(d){var x=days[d]||(days[d]={date:d,meals:[],ex:[],weight:0});if(!x.supps)x.supps={};if(x.note==null)x.note='';return x}
   function el(t,a,kids){var e=document.createElement(t);a=a||{};for(var k in a){if(k==='text')e.textContent=a[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}(kids||[]).forEach(function(c){if(c)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
   function setStatus(m){document.getElementById('st').textContent='';document.getElementById('st2').textContent=m||''}
 
@@ -96,7 +96,7 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
   function persistSettings(){
     if(store)store.cfg.set(settings).catch(function(){});else lsSet('gf-cfg',settings);
   }
-  function ensureCfg(){if(!settings.sedes||!settings.sedes.length)settings.sedes=['Unicenter','Center Norte'];if(!settings.routine)settings.routine={};if(!settings.equiv)settings.equiv={};if(!settings.routineText)settings.routineText=''}
+  function ensureCfg(){if(!settings.sedes||!settings.sedes.length)settings.sedes=['Unicenter','Center Norte'];if(!settings.routine)settings.routine={};if(!settings.equiv)settings.equiv={};if(!settings.supps)settings.supps=['Creatina','Proteína'];if(!settings.stdDay)settings.stdDay=[];if(settings.cycle==null)settings.cycle='';if(!settings.routineText)settings.routineText=''}
   function init(){
     var l=lsGet('gf-days');if(l)days=l;var c=lsGet('gf-cfg');if(c)settings=c;
     ensureCfg();render();
@@ -156,29 +156,47 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
       el('label',{class:'muted'},['kcal',gi]),el('label',{class:'muted'},['proteína (g)',gp])])]);
     function sv(){settings.kcal=num(gi.value)||settings.kcal;settings.prot=num(gp.value)||settings.prot;persistSettings();render()}
     gi.addEventListener('change',sv);gp.addEventListener('change',sv);
-    [c1,c2,c3,c4].forEach(function(c){w.appendChild(c)});return w;
+    var sc=el('div',{class:'card'},[el('h2',{text:'Suplementos'})]),sbox=el('div',{class:'sets'});
+    settings.supps.forEach(function(nm){var on=!!d.supps[nm];sbox.appendChild(el('button',{class:on?'':'ghost',text:(on?'✓ ':'')+nm,onclick:function(){d.supps[nm]=!on;persistDay(date,true);render()}}))});
+    sc.appendChild(sbox);
+    var nt=el('textarea',{placeholder:'Nota del día (cómo dormiste, energía, dosis del ciclo que anotás vos…)',style:'min-height:70px'});nt.value=d.note;
+    nt.addEventListener('input',function(){d.note=nt.value;persistDay(date)});
+    sc.appendChild(nt);
+    var sl=el('input',{value:settings.supps.join(', ')}),cy=el('textarea',{placeholder:'Esquema de tu ciclo, tal como te lo indicó tu profesional (solo anotación tuya)',style:'min-height:70px'});cy.value=settings.cycle;
+    function svc(){var l=sl.value.split(',').map(function(x){return x.trim()}).filter(Boolean);if(l.length)settings.supps=l;settings.cycle=cy.value;persistSettings();render()}
+    sl.addEventListener('change',svc);cy.addEventListener('change',svc);
+    sc.appendChild(el('details',{},[el('summary',{text:'Editar lista y esquema de ciclo'}),el('div',{class:'muted',text:'Suplementos (separados por coma)',style:'margin:8px 0 4px'}),sl,el('div',{class:'muted',text:'Esquema del ciclo',style:'margin:8px 0 4px'}),cy]));
+    [c1,c2,c3,sc,c4].forEach(function(c){w.appendChild(c)});return w;
   }
 
   function vComida(){
     var d=day(date),w=document.createDocumentFragment();
-    var n=el('input',{placeholder:'¿Qué comiste? (ej: Pollo con arroz)'}),k=el('input',{type:'number',placeholder:'kcal'}),p=el('input',{type:'number',placeholder:'prot g'});
+    var n=el('input',{placeholder:'¿Qué comiste? (ej: Arroz)'}),k=el('input',{type:'number',placeholder:'kcal'}),p=el('input',{type:'number',placeholder:'prot g'}),g=el('input',{type:'number',placeholder:'gramos'});
+    var slot=el('select');['Desayuno','Almuerzo','Merienda','Cena','Snack'].forEach(function(x){slot.appendChild(el('option',{value:x,text:x}))});
+    var hr=new Date().getHours();slot.value=hr<11?'Desayuno':hr<15?'Almuerzo':hr<19?'Merienda':'Cena';
     var add=el('button',{text:'Agregar',onclick:function(){
       if(!n.value.trim())return;
-      d.meals.push({id:uid(),name:n.value.trim(),kcal:num(k.value),prot:num(p.value),t:new Date().toTimeString().slice(0,5)});
-      persistDay(date);render();
+      d.meals.push({id:uid(),name:n.value.trim(),g:num(g.value),slot:slot.value,kcal:num(k.value),prot:num(p.value),t:new Date().toTimeString().slice(0,5)});
+      persistDay(date,true);render();
     }});
-    w.appendChild(el('div',{class:'card'},[el('h2',{text:'Nueva comida'}),n,el('div',{class:'row',style:'margin-top:8px'},[k,p,add])]));
+    w.appendChild(el('div',{class:'card'},[el('h2',{text:'Nueva comida'}),el('div',{class:'row',style:'margin-bottom:8px'},[slot,g]),n,el('div',{class:'row',style:'margin-top:8px'},[k,p,add])]));
     var t=totals(d),list=el('div',{class:'card'},[el('h2',{text:'Hoy · '+Math.round(t.kcal)+' kcal · '+Math.round(t.prot)+' g prot'})]);
     if(!d.meals.length)list.appendChild(el('div',{class:'muted',text:'Todavía no cargaste nada.'}));
     d.meals.forEach(function(m){
-      list.appendChild(el('div',{class:'item'},[el('div',{class:'sp'},[el('div',{text:m.name}),el('div',{class:'muted',text:m.t+' · '+m.kcal+' kcal · '+m.prot+' g prot'})]),
+      list.appendChild(el('div',{class:'item'},[el('div',{class:'sp'},[el('div',{text:m.name}),el('div',{class:'muted',text:(m.slot?m.slot+' · ':'')+(m.g?m.g+' g · ':'')+m.kcal+' kcal · '+m.prot+' g prot'})]),
         el('button',{class:'x',text:'×','aria-label':'Borrar',onclick:function(){d.meals=d.meals.filter(function(x){return x.id!==m.id});persistDay(date);render()}})]));
     });
     w.appendChild(list);
+    var std=el('div',{class:'card'},[el('h2',{text:'Mi día estándar'}),
+      el('div',{class:'muted',text:settings.stdDay.length?settings.stdDay.length+' comidas guardadas. Cargalo y cambiá solo lo que reemplazaste.':'Cargá tu día habitual arriba y guardalo para repetirlo con un toque.',style:'margin-bottom:8px'}),
+      el('div',{class:'row'},[
+        el('button',{text:'Cargar mi día estándar',onclick:function(){settings.stdDay.forEach(function(m){d.meals.push({id:uid(),name:m.name,g:m.g,slot:m.slot,kcal:m.kcal,prot:m.prot,t:''})});persistDay(date,true);render()}}),
+        el('button',{class:'ghost',text:'Guardar este día como estándar',onclick:function(){if(!d.meals.length)return;settings.stdDay=d.meals.map(function(m){return {name:m.name,g:m.g,slot:m.slot,kcal:m.kcal,prot:m.prot}});persistSettings();setStatus('Día estándar guardado ✓ '+stamp());render()}})])]);
+    w.appendChild(std);
     var recent=[];Object.keys(days).sort().reverse().forEach(function(dk){days[dk].meals.forEach(function(m){if(recent.length<8&&!recent.some(function(r){return r.name===m.name}))recent.push(m)})});
     if(recent.length){
       var rc=el('div',{class:'card'},[el('h2',{text:'Repetir comida reciente'})]),box=el('div',{class:'sets'});
-      recent.forEach(function(m){box.appendChild(el('button',{class:'ghost',text:m.name+' ('+m.kcal+')',onclick:function(){d.meals.push({id:uid(),name:m.name,kcal:m.kcal,prot:m.prot,t:new Date().toTimeString().slice(0,5)});persistDay(date);render()}}))});
+      recent.forEach(function(m){box.appendChild(el('button',{class:'ghost',text:m.name+' ('+m.kcal+')',onclick:function(){d.meals.push({id:uid(),name:m.name,g:m.g,slot:m.slot,kcal:m.kcal,prot:m.prot,t:new Date().toTimeString().slice(0,5)});persistDay(date,true);render()}}))});
       rc.appendChild(box);w.appendChild(rc);
     }
     return w;
@@ -289,6 +307,21 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
     w.appendChild(el('div',{class:'card'},[el('h2',{text:'Resumen 14 días'}),el('div',{class:'grid2'},[
       el('div',{},[el('div',{class:'big',text:String(gymDays)}),el('div',{class:'muted',text:'días de gym'})]),
       el('div',{},[el('div',{class:'big',text:wts.length?wts[wts.length-1]+' kg':'—'}),el('div',{class:'muted',text:wts.length>1?'peso ('+(wts[wts.length-1]-wts[0]>=0?'+':'')+(wts[wts.length-1]-wts[0]).toFixed(1)+' kg)':'último peso'})])])]));
+    var names={};Object.keys(days).forEach(function(k){days[k].ex.forEach(function(e){if(doneSets(e).length)names[e.name]=1})});
+    var evc=el('div',{class:'card'},[el('h2',{text:'Evolución por ejercicio'})]),nl=Object.keys(names);
+    if(!nl.length)evc.appendChild(el('div',{class:'muted',text:'Cuando tengas series hechas, acá ves si subís.'}));
+    else{
+      var es=el('select');nl.forEach(function(x){es.appendChild(el('option',{value:x,text:x}))});if(histEx&&names[histEx])es.value=histEx;else histEx=nl[0];
+      es.addEventListener('change',function(){histEx=es.value;render()});evc.appendChild(es);
+      var rows=[];Object.keys(days).sort().forEach(function(k){days[k].ex.forEach(function(e){if(e.name===histEx&&doneSets(e).length){var f=fac(e.name,sedeOf(days[k],e)),best=0,v=0,br=0;doneSets(e).forEach(function(x){if(x.kg*f>best){best=x.kg*f;br=x.reps}v+=x.kg*f*x.reps});rows.push({k:k,sede:sedeOf(days[k],e),best:best,br:br,v:v})}})});
+      rows=rows.slice(-10);var mx=Math.max.apply(null,rows.map(function(x){return x.best}).concat([1]));
+      var bars=el('div',{class:'hist'});rows.forEach(function(x){bars.appendChild(el('div',{class:'gym',style:'height:'+(x.best/mx*100)+'%',title:x.k+': '+x.best+' kg'}))});
+      evc.appendChild(bars);
+      rows.slice().reverse().forEach(function(x,i,a){var prev=a[i+1],dl=prev?x.best-prev.best:0;
+        evc.appendChild(el('div',{class:'item'},[el('div',{class:'sp'},[el('div',{text:x.k+(x.sede?' · '+x.sede:'')}),el('div',{class:'muted',text:'máx '+Math.round(x.best*10)/10+' kg eq. × '+x.br+' · vol. '+Math.round(x.v)+' kg'})]),
+          prev?el('div',{style:'font-weight:600;color:var('+(dl>0?'--ok':dl<0?'--bad':'--muted')+')',text:(dl>0?'▲ +':dl<0?'▼ ':'= ')+(dl?Math.round(dl*10)/10:'')}):null]))});
+    }
+    w.appendChild(evc);
     var list=el('div',{class:'card'},[el('h2',{text:'Días registrados'})]),any=false;
     Object.keys(days).sort().reverse().slice(0,30).forEach(function(k){
       var dd=days[k];if(!dd.meals.length&&!dd.ex.length)return;any=true;
