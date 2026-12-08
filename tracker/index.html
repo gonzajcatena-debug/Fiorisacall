@@ -216,28 +216,94 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
   function catalog(m){var o={};Object.keys(MUSCLE).forEach(function(k){if(MUSCLE[k]===m)o[k]=1});Object.keys(ALTS).forEach(function(k){if(MUSCLE[k]===m)ALTS[k].forEach(function(a){o[a]=1})});(EXTRA_CAT[m]||[]).forEach(function(a){o[a]=1});return Object.keys(o).sort()}
   function allCatalog(){var g={};Object.keys(MUSCLE).forEach(function(k){g[MUSCLE[k]]=1});var out=[];Object.keys(g).forEach(function(x){out=out.concat(catalog(x))});return out}
   var HOW={'Press inclinado en Smith':'Banco a 30-45°. Bajá la barra al pecho alto en 2-3 s, escápulas atrás y juntas. Empujá sin bloquear los codos.','Press plano con mancuerna':'Mancuernas a la altura del pecho, codos a ~45° del torso. Bajá controlado hasta sentir el estiramiento y subí sin chocarlas.','Pec deck':'Espalda pegada, codos a la altura del pecho. Cerrá apretando el pecho y volvé lento sin apoyar el peso.','Press convergente':'Agarres a la altura del pecho, hombros abajo. Empujá hacia adelante y volvé lento hasta estirar el pecho.','Cruce de poleas':'Un paso adelante, torso levemente inclinado. Cerrá los brazos al frente con codos semiflexionados y apretá el pecho.','Vuelos laterales polea':'Polea baja, brazo cruzado. Subí el codo hacia afuera hasta la altura del hombro, sin balancear el cuerpo.','Vuelos laterales con mancuerna':'Leve inclinación, codos semiflexionados. Subí hasta la altura del hombro y bajá en 2-3 s sin impulso.','Vuelos posteriores con polea':'Poleas cruzadas a la altura del hombro. Abrí los brazos hacia atrás llevando los codos atrás, sin encoger hombros.','Reverse fly en peck deck':'Pecho apoyado, agarres al frente. Abrí hacia atrás con codos altos y juntá omóplatos sin pasarte.','Extensión de tríceps en cuerda':'Codos pegados al cuerpo. Extendé abajo abriendo la cuerda al final y subí lento sin mover los codos.','Extensión de tríceps unil. en cuerda':'Un brazo por vez, codo fijo al costado. Extendé completo y volvé controlado hasta casi 90°.','Extensión francesa en polea':'Codos apuntando al frente y fijos. Extendé los brazos sobre la cabeza y volvé lento sintiendo el estiramiento.','Remo en máquina Hammer':'Pecho apoyado, hombros abajo. Tirá llevando los codos atrás, juntá omóplatos y volvé sin soltar el peso.','Jalón agarre supino':'Agarre supino al ancho de hombros. Bajá la barra a la parte alta del pecho, pecho afuera, y subí lento.','Pullover con polea':'Brazos casi rectos. Llevá la barra o cuerda desde arriba hasta los muslos sintiendo el dorsal, sin doblar los codos.','Remo un brazo con polea baja':'Torso estable. Tirá el codo hacia la cadera, apretá el dorsal y volvé estirando completo.','Dominadas en polea':'Agarre algo más ancho que los hombros. Llevá el pecho a la barra bajando los codos, sin balancear el cuerpo.','Curl bíceps banco inclinado':'Banco inclinado, brazos colgando atrás. Subí sin mover los codos y bajá lento hasta estirar completo.','Curl Scott':'Brazos apoyados en el almohadón. Subí sin despegar los codos y bajá en 2-3 s sin soltar al final.','Curl barra Z':'Codos pegados al torso. Subí sin balancear la cintura y bajá controlado hasta estirar.','Prensa 45 grados':'Pies al ancho de hombros, espalda baja pegada. Bajá hasta ~90° de rodilla y empujá sin bloquear las rodillas.','Sentadilla en multipower':'Pies levemente adelantados, espalda neutra. Bajá hasta ~90° o más, rodillas alineadas con la punta del pie.','Hack pendular':'Espalda apoyada, pies al ancho de hombros. Bajá controlado y empujá por los talones sin bloquear rodillas.','Extensión de cuádriceps':'Respaldo ajustado, rodilla alineada con el eje. Extendé completo, pausa corta arriba y bajá lento.','Tijeras':'Paso largo, torso erguido. Bajá la rodilla de atrás en vertical y subí empujando con el talón de adelante.','Estocadas caminadas':'Pasos largos y estables. Bajá controlado, rodilla delantera sobre el pie, y empujá con la pierna de adelante.','Hip Thrust en máquina':'Espalda alta apoyada, pies al ancho de cadera. Subí la cadera apretando glúteos arriba, sin arquear la espalda baja.','Curl femoral acostado':'Cadera pegada al banco. Flexioná llevando los talones a los glúteos y bajá en 2-3 s sin despegar la cadera.','Curl femoral sentado':'Respaldo ajustado. Flexioná hasta abajo, apretá y volvé lento sin apoyar el peso.','Elevación de talones':'Subí hasta la punta de los pies con pausa arriba y bajá hasta estirar el gemelo por completo.','Elevación de talones de pie':'Rodillas casi extendidas. Subí lo más alto posible, pausa de 1 s y bajá hasta el estiramiento completo.'};
-  var BM={base:'<circle cx="30" cy="10" r="7"/><rect x="16" y="22" width="28" height="40" rx="8"/><rect x="7" y="25" width="8" height="22" rx="4"/><rect x="45" y="25" width="8" height="22" rx="4"/><rect x="7" y="47" width="7" height="20" rx="3"/><rect x="46" y="47" width="7" height="20" rx="3"/><rect x="17" y="62" width="12" height="30" rx="5"/><rect x="31" y="62" width="12" height="30" rx="5"/><rect x="18" y="92" width="10" height="28" rx="4"/><rect x="32" y="92" width="10" height="28" rx="4"/>',
-    F:{pecho:'<ellipse cx="23" cy="33" rx="7" ry="5"/><ellipse cx="37" cy="33" rx="7" ry="5"/>',delt:'<circle cx="12" cy="27" r="5.5"/><circle cx="48" cy="27" r="5.5"/>',bic:'<rect x="7" y="31" width="8" height="14" rx="3"/><rect x="45" y="31" width="8" height="14" rx="3"/>',quad:'<rect x="17" y="64" width="12" height="26" rx="5"/><rect x="31" y="64" width="12" height="26" rx="5"/>',calf:'<rect x="18" y="94" width="10" height="24" rx="4"/><rect x="32" y="94" width="10" height="24" rx="4"/>'},
-    B:{trap:'<rect x="78" y="23" width="24" height="9" rx="4"/>',delt:'<circle cx="72" cy="27" r="5.5"/><circle cx="108" cy="27" r="5.5"/>',espalda:'<rect x="76" y="26" width="28" height="28" rx="8"/>',tri:'<rect x="67" y="31" width="8" height="14" rx="3"/><rect x="105" y="31" width="8" height="14" rx="3"/>',glu:'<ellipse cx="83" cy="66" rx="7" ry="6"/><ellipse cx="97" cy="66" rx="7" ry="6"/>',fem:'<rect x="77" y="72" width="12" height="20" rx="5"/><rect x="91" y="72" width="12" height="20" rx="5"/>',calf:'<rect x="78" y="94" width="10" height="24" rx="4"/><rect x="92" y="94" width="10" height="24" rx="4"/>'},
-    G:{'Trapecio':[['B','trap']],'Pecho':[['F','pecho']],'Hombros':[['F','delt'],['B','delt']],'Bíceps':[['F','bic']],'Tríceps':[['B','tri']],'Espalda':[['B','espalda']],'Piernas':[['F','quad']],'Glúteos':[['B','glu']],'Femorales':[['B','fem']],'Gemelos':[['F','calf'],['B','calf']]}};
-  var MUS={'Press inclinado en Smith':[['Pecho'],['Hombros','Tríceps'],'Pecho (parte alta) · Deltoide anterior · Tríceps'],'Press plano con mancuerna':[['Pecho'],['Hombros','Tríceps'],'Pecho · Deltoide anterior · Tríceps'],'Pec deck':[['Pecho'],['Hombros'],'Pecho · Deltoide anterior'],'Press convergente':[['Pecho'],['Hombros','Tríceps'],'Pecho · Deltoide anterior · Tríceps'],'Cruce de poleas':[['Pecho'],['Hombros'],'Pecho · Deltoide anterior'],
-    'Vuelos laterales polea':[['Hombros'],['Trapecio'],'Deltoide lateral · Trapecio'],'Vuelos laterales con mancuerna':[['Hombros'],['Trapecio'],'Deltoide lateral · Trapecio'],'Vuelos posteriores con polea':[['Hombros'],['Espalda','Trapecio'],'Deltoide posterior · Romboides · Trapecio'],'Reverse fly en peck deck':[['Hombros'],['Espalda','Trapecio'],'Deltoide posterior · Romboides · Trapecio'],
-    'Extensión de tríceps en cuerda':[['Tríceps'],[],'Tríceps'],'Extensión de tríceps unil. en cuerda':[['Tríceps'],[],'Tríceps'],'Extensión francesa en polea':[['Tríceps'],[],'Tríceps (cabeza larga)'],
-    'Remo en máquina Hammer':[['Espalda'],['Bíceps','Trapecio'],'Dorsal · Espalda media · Bíceps'],'Jalón agarre supino':[['Espalda'],['Bíceps'],'Dorsal · Bíceps'],'Pullover con polea':[['Espalda'],['Pecho'],'Dorsal · Pecho'],'Remo un brazo con polea baja':[['Espalda'],['Bíceps','Hombros'],'Dorsal · Espalda media · Bíceps'],'Dominadas en polea':[['Espalda'],['Bíceps'],'Dorsal · Bíceps'],
-    'Curl bíceps banco inclinado':[['Bíceps'],[],'Bíceps'],'Curl Scott':[['Bíceps'],[],'Bíceps'],'Curl barra Z':[['Bíceps'],[],'Bíceps'],
-    'Prensa 45 grados':[['Piernas'],['Glúteos','Femorales'],'Cuádriceps · Glúteos'],'Sentadilla en multipower':[['Piernas'],['Glúteos','Femorales'],'Cuádriceps · Glúteos'],'Hack pendular':[['Piernas'],['Glúteos'],'Cuádriceps · Glúteos'],'Extensión de cuádriceps':[['Piernas'],[],'Cuádriceps'],
-    'Tijeras':[['Glúteos','Piernas'],['Femorales'],'Glúteos · Cuádriceps'],'Estocadas caminadas':[['Glúteos','Piernas'],['Femorales'],'Glúteos · Cuádriceps'],'Hip Thrust en máquina':[['Glúteos'],['Femorales','Piernas'],'Glúteos · Femorales'],
-    'Curl femoral acostado':[['Femorales'],['Gemelos'],'Femorales'],'Curl femoral sentado':[['Femorales'],['Gemelos'],'Femorales'],'Elevación de talones':[['Gemelos'],[],'Gemelos'],'Elevación de talones de pie':[['Gemelos'],[],'Gemelos']};
-  var DIA_T=['Pecho · Hombros · Tríceps','Espalda · Bíceps','Piernas','Pecho · Espalda · Brazos','Glúteos · Piernas'];
-  function musOf(e){var m=MUS[e.name]||MUS[e.swapOf||''];return m?m:[e.muscle?[e.muscle]:[],[],e.muscle||'']}
-  function bodyMap(main,sec,wd){
-    var m='',s2='';(main||[]).forEach(function(g){(BM.G[g]||[]).forEach(function(k){m+=BM[k[0]][k[1]]})});
-    (sec||[]).forEach(function(g){(BM.G[g]||[]).forEach(function(k){s2+=BM[k[0]][k[1]]})});
-    var back=BM.base.replace(/(x|cx)="(\d+(?:\.\d+)?)"/g,function(mm,a,v){return a+'="'+(+v+60)+'"'});
-    var wpx=wd||96,d=el('div',{style:'width:'+wpx+'px;flex:none'});
-    d.innerHTML='<svg viewBox="0 0 120 134" width="'+wpx+'" role="img" aria-label="Músculos que trabaja"><g fill="var(--bar)">'+BM.base+back+'</g><g fill="var(--accent)" opacity=".4">'+s2+'</g><g fill="var(--accent)">'+m+'</g><text x="30" y="131" font-size="7" text-anchor="middle" fill="var(--muted)">Frente</text><text x="90" y="131" font-size="7" text-anchor="middle" fill="var(--muted)">Espalda</text></svg>';
-    return d;
+var ANAT={
+ base:'<path d="M100 54 L112 57 C132 61 150 66 156 76 C160 96 152 130 142 158 C138 178 140 200 140 214 C140 220 138 224 136 226 L102 226 L102 120Z"/>'
+  +'<path d="M150 72 C164 70 175 80 175 96 C177 120 173 140 171 152 C173 170 173 192 171 214 C169 226 160 228 156 222 C154 200 152 180 152 158 C150 140 150 110 148 90Z"/>'
+  +'<path d="M104 222 L140 222 C145 252 143 282 135 306 C136 330 135 352 130 378 L128 394 L112 394 L111 378 C106 352 106 330 108 306 C101 282 102 250 104 222Z"/>',
+ F:{
+  pecho_alto:'M102 68 C116 64 134 66 148 76 C140 86 120 90 102 88Z',
+  pecho_medio:'M102 90 C120 92 140 88 148 79 C150 94 142 110 124 114 C112 114 104 110 102 106Z',
+  delt_ant:'M148 76 C157 71 165 74 168 83 L160 100 C156 92 151 84 148 76Z',
+  delt_lat:'M168 83 C173 90 173 102 167 114 L160 100Z',
+  bic_corta:'M157 114 C153 124 152 138 155 150 L162 150 C162 136 160 124 158 114Z',
+  bic_larga:'M159 114 C168 116 172 128 171 148 L162 150 C162 136 160 124 159 114Z',
+  braquial:'M155 146 C160 148 168 148 171 146 L170 158 C164 162 158 160 154 156Z',
+  abs:'M103 116 L116 116 L117 132 L103 132Z M103 135 L117 135 L118 152 L103 152Z M103 155 L118 155 L119 172 L103 172Z M103 175 L119 175 L120 192 C114 196 108 196 103 194Z',
+  oblicuos:'M120 116 C130 120 138 142 136 182 L122 190 L121 150Z',
+  rectofem:'M112 232 C118 229 125 231 125 238 L123 298 L112 300Z',
+  vasto_lat:'M126 238 C134 236 140 246 140 266 L132 302 L124 298Z',
+  vasto_med:'M104 246 C107 238 110 234 111 232 L111 300 L106 298 C102 282 102 262 104 246Z',
+  gem_f:'M110 314 C116 313 123 317 125 332 L121 372 L113 372 C109 352 108 332 110 314Z'},
+ B:{
+  trap_sup:'M101 52 C114 54 130 62 144 70 L126 82 C114 76 106 68 101 62Z',
+  trap_med:'M101 64 C106 68 114 76 126 82 L120 106 L101 112Z',
+  trap_inf:'M101 114 L120 108 L114 136 L101 146Z',
+  delt_post:'M144 70 C157 68 169 78 169 94 L159 102 C153 92 148 82 144 70Z',
+  dorsal:'M120 108 C134 102 148 112 148 132 C146 152 132 170 116 174 L112 152 L114 136Z',
+  lumbar:'M101 148 L112 154 L115 176 L101 182Z',
+  tri_larga:'M158 102 C154 114 152 130 156 148 L163 150 C163 130 162 114 158 102Z',
+  tri_lat:'M164 102 C171 110 173 130 171 148 L163 150 C163 130 162 114 164 102Z',
+  glu_mayor:'M102 188 C118 184 136 192 139 214 C137 230 118 234 102 228Z',
+  glu_medio:'M120 180 C133 182 141 194 139 206 L128 198Z',
+  fem_bic:'M119 236 C129 236 136 248 136 268 L132 300 L122 300Z',
+  fem_semi:'M104 234 C112 234 118 236 119 236 L121 300 L110 298 C103 274 102 254 104 234Z',
+  gem_med:'M108 310 C114 308 120 312 120 324 L119 352 C112 358 108 352 108 338Z',
+  gem_lat:'M121 324 C127 312 133 314 133 328 L129 352 L119 352Z'}
+};
+function anatSVG(p,s,wd){
+  function half(view,off){
+    var h='';var keys=ANAT[view];
+    for(var k in keys){var lv=p.indexOf(view+'.'+k)>=0?2:(s.indexOf(view+'.'+k)>=0?1:0);
+      h+='<path d="'+keys[k]+'" fill="'+(lv===2?'var(--accent)':lv===1?'var(--accent)':'none')+'" fill-opacity="'+(lv===2?'.95':lv===1?'.35':'0')+'" stroke="'+(lv?'var(--accent)':'var(--muted)')+'" stroke-opacity="'+(lv?'1':'.45')+'" stroke-width=".8"/>'}
+    return h;
   }
+  function fig(view,off,head){
+    var m=half(view);
+    return '<g transform="translate('+off+',0)"><g fill="var(--bar)" stroke="var(--muted)" stroke-opacity=".5" stroke-width=".8"><ellipse cx="100" cy="30" rx="16" ry="20"/>'
+     +'<path d="M91 46 L109 46 L112 58 L88 58Z"/>'
+     +'<g>'+ANAT.base+'</g><g transform="translate(200,0) scale(-1,1)">'+ANAT.base+'</g></g>'
+     +'<g>'+m+'</g><g transform="translate(200,0) scale(-1,1)">'+m+'</g>'
+     +'<text x="100" y="408" font-size="12" text-anchor="middle" fill="var(--muted)">'+(view==='F'?'Frente':'Espalda')+'</text></g>';
+  }
+  return '<svg viewBox="0 0 420 414" width="'+(wd||340)+'" role="img" aria-label="Músculos que trabaja">'+fig('F',0)+fig('B',220)+'</svg>';
+}
+  var GK={'Pecho':['F.pecho_alto','F.pecho_medio'],'Hombros':['F.delt_ant','F.delt_lat','B.delt_post'],'Bíceps':['F.bic_larga','F.bic_corta'],'Tríceps':['B.tri_larga','B.tri_lat'],'Espalda':['B.dorsal','B.trap_med'],'Piernas':['F.rectofem','F.vasto_lat','F.vasto_med'],'Glúteos':['B.glu_mayor','B.glu_medio'],'Femorales':['B.fem_bic','B.fem_semi'],'Gemelos':['F.gem_f','B.gem_med','B.gem_lat'],'Trapecio':['B.trap_sup','B.trap_med','B.trap_inf']};
+  var TRI=['B.tri_larga','B.tri_lat'],BIC=['F.bic_larga','F.bic_corta'];
+  var MUS={
+   'Press inclinado en Smith':[['F.pecho_alto'],['F.pecho_medio','F.delt_ant'].concat(TRI),'Pecho alto · Deltoide anterior · Tríceps','Inclinado = más pecho alto (zona de arriba, cerca de la clavícula).'],
+   'Press plano con mancuerna':[['F.pecho_medio'],['F.pecho_alto','F.delt_ant'].concat(TRI),'Pecho medio · Deltoide anterior · Tríceps',''],
+   'Pec deck':[['F.pecho_medio'],['F.delt_ant'],'Pecho (aperturas) · Deltoide anterior','Aislá el pecho: el movimiento es cerrar los brazos al frente.'],
+   'Press convergente':[['F.pecho_medio'],['F.pecho_alto','F.delt_ant'].concat(TRI),'Pecho · Deltoide anterior · Tríceps',''],
+   'Cruce de poleas':[['F.pecho_medio'],['F.delt_ant'],'Pecho · Deltoide anterior','Poleas altas = pecho bajo, poleas bajas = pecho alto.'],
+   'Vuelos laterales polea':[['F.delt_lat'],['B.trap_sup'],'Deltoide lateral (la parte de afuera del hombro) · Trapecio',''],
+   'Vuelos laterales con mancuerna':[['F.delt_lat'],['B.trap_sup'],'Deltoide lateral (la parte de afuera del hombro) · Trapecio',''],
+   'Vuelos posteriores con polea':[['B.delt_post'],['B.trap_med','B.trap_sup'],'Deltoide posterior · Espalda media (romboides) · Trapecio',''],
+   'Reverse fly en peck deck':[['B.delt_post'],['B.trap_med','B.trap_sup'],'Deltoide posterior · Espalda media (romboides) · Trapecio',''],
+   'Extensión de tríceps en cuerda':[['B.tri_lat'],['B.tri_larga'],'Tríceps (cabeza lateral y medial)',''],
+   'Extensión de tríceps unil. en cuerda':[['B.tri_lat'],['B.tri_larga'],'Tríceps (cabeza lateral y medial)',''],
+   'Extensión francesa en polea':[['B.tri_larga'],['B.tri_lat'],'Tríceps (cabeza larga)','Con los brazos sobre la cabeza se estira y trabaja más la cabeza larga.'],
+   'Remo en máquina Hammer':[['B.dorsal','B.trap_med'],['B.delt_post','F.bic_larga','F.bic_corta','F.braquial'],'Dorsal · Espalda media · Bíceps',''],
+   'Jalón agarre supino':[['B.dorsal'],['F.bic_corta','F.bic_larga'],'Dorsal · Bíceps','Agarre supino: el bíceps ayuda más que con agarre ancho.'],
+   'Pullover con polea':[['B.dorsal'],['B.tri_larga'],'Dorsal (zona de abajo) · Tríceps cabeza larga',''],
+   'Remo un brazo con polea baja':[['B.dorsal','B.trap_med'],['B.delt_post','F.bic_larga','F.bic_corta'],'Dorsal · Espalda media · Bíceps',''],
+   'Dominadas en polea':[['B.dorsal'],['F.bic_larga','F.bic_corta','B.trap_inf'],'Dorsal · Bíceps · Trapecio bajo',''],
+   'Curl bíceps banco inclinado':[['F.bic_larga'],['F.bic_corta','F.braquial'],'Bíceps cabeza larga (la externa) · Braquial','Cabeza larga = parte externa, la que da el pico. Con los brazos hacia atrás se estira más.'],
+   'Curl Scott':[['F.bic_corta'],['F.bic_larga','F.braquial'],'Bíceps cabeza corta (la interna) · Braquial','Cabeza corta = parte interna. En Scott suele trabajar más la zona baja, cerca del codo.'],
+   'Curl barra Z':[BIC,['F.braquial'],'Bíceps (las dos cabezas) · Braquial','Trabaja las dos cabezas parejo.'],
+   'Prensa 45 grados':[['F.rectofem','F.vasto_lat','F.vasto_med'],['B.glu_mayor','B.fem_bic','B.fem_semi'],'Cuádriceps · Glúteos',''],
+   'Sentadilla en multipower':[['F.rectofem','F.vasto_lat','F.vasto_med'],['B.glu_mayor'],'Cuádriceps · Glúteos',''],
+   'Hack pendular':[['F.vasto_lat','F.vasto_med'],['F.rectofem','B.glu_mayor'],'Cuádriceps · Glúteos',''],
+   'Extensión de cuádriceps':[['F.rectofem','F.vasto_lat','F.vasto_med'],[],'Cuádriceps',''],
+   'Tijeras':[['B.glu_mayor','F.vasto_lat','F.vasto_med'],['F.rectofem','B.fem_bic','B.fem_semi'],'Glúteos · Cuádriceps',''],
+   'Estocadas caminadas':[['B.glu_mayor','F.vasto_lat','F.vasto_med'],['F.rectofem','B.fem_bic','B.fem_semi'],'Glúteos · Cuádriceps',''],
+   'Hip Thrust en máquina':[['B.glu_mayor'],['B.glu_medio','B.fem_bic','B.fem_semi'],'Glúteos · Femorales',''],
+   'Curl femoral acostado':[['B.fem_bic','B.fem_semi'],['B.gem_med','B.gem_lat'],'Femorales (isquios)',''],
+   'Curl femoral sentado':[['B.fem_bic','B.fem_semi'],['B.gem_med','B.gem_lat'],'Femorales (isquios)',''],
+   'Elevación de talones':[['F.gem_f','B.gem_med','B.gem_lat'],[],'Gemelos',''],
+   'Elevación de talones de pie':[['F.gem_f','B.gem_med','B.gem_lat'],[],'Gemelos','']};
+  var DIA_T=['Pecho · Hombros · Tríceps','Espalda · Bíceps','Piernas','Pecho · Espalda · Brazos','Glúteos · Piernas'];
+  function musOf(e){var m=MUS[e.name]||MUS[e.swapOf||''];if(m)return {p:m[0],s:m[1],t:m[2],note:m[3]};var g=e.muscle;return {p:GK[g]||[],s:[],t:g||'',note:''}}
+  function bodyMap(pp,ss,wd){var d=el('div',{style:'display:flex;justify-content:center'});d.innerHTML=anatSVG(pp,ss,wd);return d}
   function tempoRange(rng){var m=String(rng).match(/(\d+)\s*-\s*(\d+)|(\d+)/);if(!m)return null;var lo=+(m[1]||m[3]),hi=+(m[2]||m[3]);return {lo:lo*3,hi:hi*4}}
   function suggestDia(dt){var has=Object.keys(days).some(function(k){return k<dt&&days[k].prog&&days[k].ex.some(function(e){return doneSets(e).length})});if(has)return nextDia(dt);var g=new Date(dt+'T00:00:00').getDay();return g>=1&&g<=5?g:1}
   function ymd(s){var p=s.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])}
@@ -299,7 +365,7 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
       var card=el('div',{class:'card',id:'ex-'+e.id},[el('div',{class:'row'},[el('h2',{text:e.name,class:'sp',style:'margin:0'}),e.extra?el('span',{class:'chip',text:'Extra'}):null,e.muscle?el('span',{class:'chip',text:e.muscle}):null,el('button',{class:'x',text:'×','aria-label':'Borrar ejercicio',onclick:function(){d.ex=d.ex.filter(function(x){return x.id!==e.id});persistDay(date);render()}})])]);
       if(e.plan){card.appendChild(el('div',{class:'muted',text:e.plan.sets+' × '+e.plan.reps+' · '+e.plan.rir}));var tr0=tempoRange(e.plan.reps);if(tr0)card.appendChild(el('div',{class:'muted',text:'⏱ Serie ideal ≈ '+tr0.lo+'–'+tr0.hi+' s · bajá en 2-3 s, subí en 1-2 s'}))}
       var mu=musOf(e);
-      card.appendChild(el('div',{class:'row',style:'margin:8px 0;align-items:center'},[bodyMap(mu[0],mu[1]),el('div',{class:'sp'},[el('div',{class:'muted',text:'Trabaja'}),el('div',{text:mu[2],style:'font-weight:600'}),mu[1].length?el('div',{class:'muted',text:'Color fuerte: principal · suave: ayudan',style:'font-size:12px;margin-top:2px'}):null])]));
+      card.appendChild(el('details',{style:'margin:8px 0'},[el('summary',{text:'💪 '+mu.t,style:'font-weight:600;color:var(--text)'}),bodyMap(mu.p,mu.s,320),el('div',{class:'muted',text:'Color fuerte: lo que más trabaja · color suave: ayuda.'+(mu.note?' '+mu.note:''),style:'font-size:12px;margin-top:4px'})]));
       if(prev)card.appendChild(el('div',{class:'hint',text:'Última vez ('+prev.date+(prev.place?' · '+prev.place:'')+'): '+prev.sets.map(function(x){return x.kg+'×'+x.reps}).join(' · ')}));
       if(e.sets.length)card.appendChild(el('div',{class:'shead'},[el('span'),el('span',{text:'kg'}),el('span',{text:'reps'}),el('span',{text:'✓'})]));
       e.sets.forEach(function(st,i){
