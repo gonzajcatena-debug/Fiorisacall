@@ -362,6 +362,7 @@ function anatSVG(p,s,wd){
 
     d.ex.forEach(function(e,ei){
       var sede=sedeOf(d,e),f=fac(e.name,sede),prev=lastSets(e.name,date);
+      var dnEl=null,vlEl=null;function refresh(){if(!dnEl)return;dnEl.textContent=doneSets(e).length+'/'+e.sets.length;vlEl.textContent=Math.round(doneSets(e).reduce(function(x,y){return x+y.kg*f*y.reps},0))+' kg'}
       var card=el('div',{class:'card',id:'ex-'+e.id},[el('div',{class:'row'},[el('h2',{text:e.name,class:'sp',style:'margin:0'}),e.extra?el('span',{class:'chip',text:'Extra'}):null,e.muscle?el('span',{class:'chip',text:e.muscle}):null,el('button',{class:'x',text:'×','aria-label':'Borrar ejercicio',onclick:function(){d.ex=d.ex.filter(function(x){return x.id!==e.id});persistDay(date);render()}})])]);
       if(e.plan){card.appendChild(el('div',{class:'muted',text:e.plan.sets+' × '+e.plan.reps+' · '+e.plan.rir}));var tr0=tempoRange(e.plan.reps);if(tr0)card.appendChild(el('div',{class:'muted',text:'⏱ Serie ideal ≈ '+tr0.lo+'–'+tr0.hi+' s · bajá en 2-3 s, subí en 1-2 s'}))}
       var mu=musOf(e);
@@ -375,16 +376,18 @@ function anatSVG(p,s,wd){
         rs.forEach(function(q){var o=el('option',{value:String(q),text:String(q)});if(st.reps===q)o.selected=true;rp.appendChild(o)});
         var ck=el('input',{type:'checkbox'});ck.checked=st.done!==false;
         kg.setAttribute('inputmode','decimal');
-        function up(){st.kg=num(kg.value);st.reps=num(rp.value);st.done=ck.checked;persistDay(date)}
-        kg.addEventListener('input',up);kg.addEventListener('change',function(){up();render()});
-        rp.addEventListener('change',function(){up();render()});
-        ck.addEventListener('change',function(){if(ck.checked&&!num(rp.value)&&e.plan)rp.value=String(Math.min(16,Math.max(4,hiReps(e.plan.reps)||12)));up();render()});
+        function up(){st.kg=num(kg.value);st.reps=num(rp.value);st.done=ck.checked;persistDay(date);refresh()}
+        kg.addEventListener('input',up);
+        rp.addEventListener('change',up);
+        ck.addEventListener('change',function(){if(ck.checked&&!num(rp.value)&&e.plan)rp.value=String(Math.min(16,Math.max(4,hiReps(e.plan.reps)||12)));up()});
         card.appendChild(el('div',{class:'srow'},[el('span',{class:'muted',text:String(i+1)}),kg,rp,ck]));
       });
       var mx=0;doneSets(e).forEach(function(x){mx=Math.max(mx,x.kg*f)});
       card.appendChild(el('div',{class:'row'},[el('button',{class:'ghost',text:'+ Serie',onclick:function(){var l=e.sets[e.sets.length-1]||{kg:0,reps:0};e.sets.push({kg:l.kg,reps:0,done:false});persistDay(date);render()}}),
-        el('button',{class:'ghost',text:'− Serie',onclick:function(){e.sets.pop();persistDay(date);render()}}),
-        el('span',{class:'muted sp',text:doneSets(e).length+' hechas · '+Math.round(doneSets(e).reduce(function(a,x){return a+x.kg*f*x.reps},0))+' kg vol.'+(mx?' · máx '+Math.round(mx*10)/10:'')})]));
+        el('button',{class:'ghost',text:'− Serie',onclick:function(){e.sets.pop();persistDay(date);render()}})]));
+      dnEl=el('div',{class:'big'});vlEl=el('div',{class:'big'});refresh();
+      card.appendChild(el('div',{class:'grid2',style:'margin-top:12px'},[el('div',{},[el('div',{class:'muted',text:'Series completadas'}),dnEl]),el('div',{},[el('div',{class:'muted',text:'Volumen registrado'}),vlEl])]));
+      card.appendChild(el('button',{style:'width:100%;margin-top:10px',text:'💾 Guardar ejercicio',onclick:function(){persistDay(date,true)}}));
       if(HOW[e.name])card.appendChild(el('details',{},[el('summary',{text:'📖 Técnica (guía general)'}),el('div',{class:'muted',text:HOW[e.name]+' Si tu entrenador te indicó otra cosa, manda él.',style:'margin-top:6px'})]));
       if(ei<d.ex.length-1)card.appendChild(el('button',{class:'ghost',style:'margin-top:8px;width:100%',text:'⏭ Máquina ocupada · dejar para después',onclick:function(){d.ex.splice(ei,1);d.ex.push(e);persistDay(date,true);render();window.scrollTo({top:0,behavior:'smooth'})}}));
       function swapTo(nm){
