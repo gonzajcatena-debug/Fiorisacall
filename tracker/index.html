@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguimiento gym y comida</title>
+<meta name="claude:search" content="Diario personal para registrar entrenamientos de gimnasio (ejercicios, series, kilos y repeticiones) y comidas del día (calorías y proteínas) con metas diarias, peso corporal e historial semanal. Estilo app de fitness móvil, en español, con modo claro y oscuro. También: gym tracker, calorie counter, workout log.">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#14171f;--muted:#6b7280;--accent:#4f46e5;--ok:#059669;--warn:#d97706;--bad:#e11d48;--line:#e5e7eb;--bar:#e5e7eb}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1117;--card:#1a1d27;--text:#f3f4f6;--muted:#9ca3af;--accent:#818cf8;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--line:#2a2e3b;--bar:#2a2e3b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:480px;padding:18px 16px 40px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:22px;letter-spacing:-.4px}
+h2{margin:0 0 8px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0}
+.sp{flex:1}
+.muted{color:var(--muted);font-size:13px}
+input,select,button{font:inherit;color:var(--text)}
+input{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
+button{border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:none;border:1px solid var(--line);color:var(--text);font-weight:500}
+button.x{background:none;color:var(--muted);padding:4px 8px;font-size:18px;line-height:1}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tabs button{background:var(--card);color:var(--muted);border:1px solid var(--line);padding:9px 4px;font-size:14px}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.bar{height:10px;background:var(--bar);border-radius:6px;overflow:hidden;margin:6px 0 2px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.big{font-size:28px;font-weight:700;letter-spacing:-.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.item{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.sets{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;display:inline-flex;align-items:center;gap:4px}
+.chip button{padding:0 2px;background:none;color:var(--muted);font-size:15px}
+.hint{color:var(--accent);font-size:12px}
+#st{font-size:12px;color:var(--muted);text-align:center}
+.hist{display:flex;align-items:flex-end;gap:5px;height:90px;margin:8px 0 4px}
+.hist div{flex:1;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;opacity:.85}
+.hist div.gym{background:var(--ok)}
+</style>
+</head>
+<body>
+<main>
+  <div class="row"><h1 class="sp">💪 Gym y comida</h1><span id="st"></span></div>
+  <div class="row">
+    <button class="ghost" id="prev">‹</button>
+    <input type="date" id="date" class="sp">
+    <button class="ghost" id="next">›</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="view"></div>
+</main>
+<script>
+(function(){
+  var TABS=[['hoy','Hoy'],['comida','Comida'],['gym','Gym'],['hist','Historial']];
+  var tab='hoy', date=today(), days={}, settings={kcal:2200,prot:140}, store=null, saveTimers={};
+
+  function today(){var d=new Date();return fmt(d)}
+  function fmt(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function shift(s,n){var p=s.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]+n);return fmt(d)}
+  function uid(){return Math.random().toString(36).slice(2,9)}
+  function num(v){var n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0}
+  function day(d){return days[d]||(days[d]={date:d,meals:[],ex:[],weight:0})}
+  function el(t,a,kids){var e=document.createElement(t);a=a||{};for(var k in a){if(k==='text')e.textContent=a[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}(kids||[]).forEach(function(c){if(c)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
+  function setStatus(m){document.getElementById('st').textContent=m||''}
+
+  /* ---------- almacenamiento: db si hay, si no localStorage ---------- */
+  function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+  function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  function persistDay(d){
+    clearTimeout(saveTimers[d]);
+    saveTimers[d]=setTimeout(function(){
+      var v=days[d];
+      if(store){store.days.doc(d).set(v).then(function(){setStatus('Guardado ✓')}).catch(function(){setStatus('No se pudo guardar')})}
+      else{lsSet('gf-days',days);setStatus('Guardado en este navegador')}
+    },400);
+  }
+  function persistSettings(){
+    if(store)store.cfg.set(settings).catch(function(){});else lsSet('gf-cfg',settings);
+  }
+  function init(){
+    var l=lsGet('gf-days');if(l)days=l;var c=lsGet('gf-cfg');if(c)settings=c;
+    render();
+    var done=false;
+    (async function(){
+      try{
+        var db=await window.claude.use('db');var user=await window.claude.use('user');
+        if(!db||!user)return;
+        var id=await user.id();
+        var daysCol=db.collection('data/users/'+id+'/lists/days');
+        var cfg=db.collection('data/users/'+id).doc('settings');
+        var s=await cfg.get();if(s.exists)settings=Object.assign(settings,s.data());
+        var snap=await daysCol.get();
+        var fromDb={};snap.docs.forEach(function(x){fromDb[x.id]=JSON.parse(JSON.stringify(x.data()))});
+        days=Object.assign({},days,fromDb);
+        store={days:daysCol,cfg:cfg};done=true;setStatus('Sincronizado ✓');render();
+      }catch(e){}
+    })();
+  }
+
+  /* ---------- cálculos ---------- */
+  function totals(d){var t={kcal:0,prot:0};d.meals.forEach(function(m){t.kcal+=m.kcal;t.prot+=m.prot});return t}
+  function vol(d){var v=0;d.ex.forEach(function(e){e.sets.forEach(function(s){v+=s.kg*s.reps})});return v}
+  function lastSets(name,before){
+    var keys=Object.keys(days).filter(function(k){return k<before}).sort().reverse();
+    for(var i=0;i<keys.length;i++){var e=days[keys[i]].ex.filter(function(x){return x.name.toLowerCase()===name.toLowerCase()})[0];if(e&&e.sets.length)return {date:keys[i],sets:e.sets}}
+    return null;
+  }
+  function progress(val,goal){var p=goal>0?Math.min(100,val/goal*100):0;return el('div',{class:'bar'},[el('i',{style:'width:'+p+'%'})])}
+
+  /* ---------- vistas ---------- */
+  function vHoy(){
+    var d=day(date),t=totals(d),w=document.createDocumentFragment();
+    var c1=el('div',{class:'card'},[
+      el('h2',{text:'Calorías'}),
+      el('div',{class:'big',text:Math.round(t.kcal)+' / '+settings.kcal+' kcal'}),progress(t.kcal,settings.kcal),
+      el('div',{class:'muted',text:t.kcal>settings.kcal?'Te pasaste por '+Math.round(t.kcal-settings.kcal)+' kcal':'Te quedan '+Math.round(settings.kcal-t.kcal)+' kcal'}),
+      el('h2',{text:'Proteína',style:'margin-top:14px'}),
+      el('div',{class:'big',text:Math.round(t.prot)+' / '+settings.prot+' g'}),progress(t.prot,settings.prot)
+    ]);
+    var sets=d.ex.reduce(function(a,e){return a+e.sets.length},0);
+    var c2=el('div',{class:'card'},[
+      el('h2',{text:'Gym'}),
+      el('div',{class:'grid2'},[
+        el('div',{},[el('div',{class:'big',text:String(d.ex.length)}),el('div',{class:'muted',text:'ejercicios'})]),
+        el('div',{},[el('div',{class:'big',text:String(sets)}),el('div',{class:'muted',text:'series · '+Math.round(vol(d))+' kg vol.'})])
+      ])
+    ]);
+    var wi=el('input',{type:'number',step:'0.1',placeholder:'kg',value:d.weight||''});
+    wi.addEventListener('change',function(){d.weight=num(wi.value);persistDay(date)});
+    var c3=el('div',{class:'card'},[el('h2',{text:'Peso corporal'}),el('div',{class:'row'},[wi,el('span',{class:'muted',text:'kg'})])]);
+    var gi=el('input',{type:'number',value:settings.kcal}),gp=el('input',{type:'number',value:settings.prot});
+    var c4=el('div',{class:'card'},[el('h2',{text:'Metas diarias'}),el('div',{class:'grid2'},[
+      el('label',{class:'muted'},['kcal',gi]),el('label',{class:'muted'},['proteína (g)',gp])])]);
+    function sv(){settings.kcal=num(gi.value)||settings.kcal;settings.prot=num(gp.value)||settings.prot;persistSettings();render()}
+    gi.addEventListener('change',sv);gp.addEventListener('change',sv);
+    [c1,c2,c3,c4].forEach(function(c){w.appendChild(c)});return w;
+  }
+
+  function vComida(){
+    var d=day(date),w=document.createDocumentFragment();
+    var n=el('input',{placeholder:'¿Qué comiste? (ej: Pollo con arroz)'}),k=el('input',{type:'number',placeholder:'kcal'}),p=el('input',{type:'number',placeholder:'prot g'});
+    var add=el('button',{text:'Agregar',onclick:function(){
+      if(!n.value.trim())return;
+      d.meals.push({id:uid(),name:n.value.trim(),kcal:num(k.value),prot:num(p.value),t:new Date().toTimeString().slice(0,5)});
+      persistDay(date);render();
+    }});
+    w.appendChild(el('div',{class:'card'},[el('h2',{text:'Nueva comida'}),n,el('div',{class:'row',style:'margin-top:8px'},[k,p,add])]));
+    var t=totals(d),list=el('div',{class:'card'},[el('h2',{text:'Hoy · '+Math.round(t.kcal)+' kcal · '+Math.round(t.prot)+' g prot'})]);
+    if(!d.meals.length)list.appendChild(el('div',{class:'muted',text:'Todavía no cargaste nada.'}));
+    d.meals.forEach(function(m){
+      list.appendChild(el('div',{class:'item'},[el('div',{class:'sp'},[el('div',{text:m.name}),el('div',{class:'muted',text:m.t+' · '+m.kcal+' kcal · '+m.prot+' g prot'})]),
+        el('button',{class:'x',text:'×','aria-label':'Borrar',onclick:function(){d.meals=d.meals.filter(function(x){return x.id!==m.id});persistDay(date);render()}})]));
+    });
+    w.appendChild(list);
+    var recent=[];Object.keys(days).sort().reverse().forEach(function(dk){days[dk].meals.forEach(function(m){if(recent.length<8&&!recent.some(function(r){return r.name===m.name}))recent.push(m)})});
+    if(recent.length){
+      var rc=el('div',{class:'card'},[el('h2',{text:'Repetir comida reciente'})]),box=el('div',{class:'sets'});
+      recent.forEach(function(m){box.appendChild(el('button',{class:'ghost',text:m.name+' ('+m.kcal+')',onclick:function(){d.meals.push({id:uid(),name:m.name,kcal:m.kcal,prot:m.prot,t:new Date().toTimeString().slice(0,5)});persistDay(date);render()}}))});
+      rc.appendChild(box);w.appendChild(rc);
+    }
+    return w;
+  }
+
+  function vGym(){
+    var d=day(date),w=document.createDocumentFragment();
+    var n=el('input',{placeholder:'Ejercicio (ej: Press banca)'});
+    var add=el('button',{text:'Agregar',onclick:function(){
+      if(!n.value.trim())return;
+      var prev=lastSets(n.value.trim(),date);
+      d.ex.push({id:uid(),name:n.value.trim(),sets:[]});persistDay(date);render();
+    }});
+    var names={};Object.keys(days).forEach(function(k){days[k].ex.forEach(function(e){names[e.name]=1})});
+    var dl=el('datalist',{id:'exn'});Object.keys(names).forEach(function(x){dl.appendChild(el('option',{value:x}))});n.setAttribute('list','exn');
+    w.appendChild(el('div',{class:'card'},[el('h2',{text:'Nuevo ejercicio'}),el('div',{class:'row'},[n,add]),dl]));
+    if(!d.ex.length)w.appendChild(el('div',{class:'muted',text:'Sin ejercicios para este día.',style:'text-align:center'}));
+    d.ex.forEach(function(e){
+      var prev=lastSets(e.name,date);
+      var kg=el('input',{type:'number',step:'0.5',placeholder:'kg'}),rp=el('input',{type:'number',placeholder:'reps'});
+      if(e.sets.length){kg.value=e.sets[e.sets.length-1].kg;rp.value=e.sets[e.sets.length-1].reps}else if(prev){kg.value=prev.sets[0].kg;rp.value=prev.sets[0].reps}
+      var chips=el('div',{class:'sets'});
+      e.sets.forEach(function(s,i){chips.appendChild(el('span',{class:'chip'},[s.kg+' kg × '+s.reps,el('button',{text:'×','aria-label':'Quitar serie',onclick:function(){e.sets.splice(i,1);persistDay(date);render()}})]))});
+      var card=el('div',{class:'card'},[
+        el('div',{class:'row'},[el('h2',{text:e.name,class:'sp',style:'margin:0'}),el('button',{class:'x',text:'×','aria-label':'Borrar ejercicio',onclick:function(){d.ex=d.ex.filter(function(x){return x.id!==e.id});persistDay(date);render()}})]),
+        prev?el('div',{class:'hint',text:'Última vez ('+prev.date+'): '+prev.sets.map(function(s){return s.kg+'×'+s.reps}).join(' · ')}):null,
+        chips,
+        el('div',{class:'row'},[kg,rp,el('button',{text:'+ Serie',onclick:function(){if(!num(rp.value))return;e.sets.push({kg:num(kg.value),reps:num(rp.value)});persistDay(date);render()}})])
+      ]);
+      w.appendChild(card);
+    });
+    return w;
+  }
+
+  function vHist(){
+    var w=document.createDocumentFragment(),keys=[];
+    for(var i=13;i>=0;i--)keys.push(shift(today(),-i));
+    var maxK=Math.max.apply(null,keys.map(function(k){return days[k]?totals(days[k]).kcal:0}).concat([settings.kcal]));
+    var h=el('div',{class:'hist'});
+    keys.forEach(function(k){var kc=days[k]?totals(days[k]).kcal:0;h.appendChild(el('div',{style:'height:'+(kc/maxK*100)+'%',title:k+': '+Math.round(kc)+' kcal'}))});
+    var avg=0,cnt=0;keys.forEach(function(k){if(days[k]&&days[k].meals.length){avg+=totals(days[k]).kcal;cnt++}});
+    w.appendChild(el('div',{class:'card'},[el('h2',{text:'Calorías · últimos 14 días'}),h,el('div',{class:'muted',text:cnt?'Promedio: '+Math.round(avg/cnt)+' kcal/día (meta '+settings.kcal+')':'Sin datos todavía'})]));
+    var gymDays=keys.filter(function(k){return days[k]&&days[k].ex.length}).length;
+    var wts=keys.filter(function(k){return days[k]&&days[k].weight}).map(function(k){return days[k].weight});
+    w.appendChild(el('div',{class:'card'},[el('h2',{text:'Resumen 14 días'}),el('div',{class:'grid2'},[
+      el('div',{},[el('div',{class:'big',text:String(gymDays)}),el('div',{class:'muted',text:'días de gym'})]),
+      el('div',{},[el('div',{class:'big',text:wts.length?wts[wts.length-1]+' kg':'—'}),el('div',{class:'muted',text:wts.length>1?'peso ('+(wts[wts.length-1]-wts[0]>=0?'+':'')+(wts[wts.length-1]-wts[0]).toFixed(1)+' kg)':'último peso'})])])]));
+    var list=el('div',{class:'card'},[el('h2',{text:'Días registrados'})]),any=false;
+    Object.keys(days).sort().reverse().slice(0,30).forEach(function(k){
+      var dd=days[k];if(!dd.meals.length&&!dd.ex.length)return;any=true;
+      list.appendChild(el('div',{class:'item',style:'cursor:pointer',onclick:function(){date=k;tab='hoy';render()}},[el('div',{class:'sp',text:k}),el('div',{class:'muted',text:Math.round(totals(dd).kcal)+' kcal · '+dd.ex.length+' ejerc.'})]));
+    });
+    if(!any)list.appendChild(el('div',{class:'muted',text:'Aún no hay días con datos.'}));
+    w.appendChild(list);return w;
+  }
+
+  function render(){
+    var tb=document.getElementById('tabs');tb.textContent='';
+    TABS.forEach(function(t){tb.appendChild(el('button',{text:t[1],class:tab===t[0]?'on':'',onclick:function(){tab=t[0];render()}}))});
+    document.getElementById('date').value=date;
+    var v=document.getElementById('view');v.textContent='';v.style.cssText='display:flex;flex-direction:column;gap:14px';
+    v.appendChild({hoy:vHoy,comida:vComida,gym:vGym,hist:vHist}[tab]());
+  }
+
+  document.getElementById('prev').onclick=function(){date=shift(date,-1);render()};
+  document.getElementById('next').onclick=function(){date=shift(date,1);render()};
+  document.getElementById('date').onchange=function(){if(this.value){date=this.value;render()}};
+  init();
+})();
+</script>
+</body>
+</html>
