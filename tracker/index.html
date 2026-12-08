@@ -67,9 +67,9 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
 <div id="bar"><div><button id="save">💾 Guardar</button><span id="st2" class="muted sp"></span></div></div>
 <script>
 (function(){
-  var TABS=[['hoy','Hoy'],['comida','Comida'],['gym','Gym'],['rutina','Rutina'],['hist','Historial']];
+  var TABS=[['hoy','Hoy'],['comida','Comida'],['gym','Gym'],['sem','Semana'],['hist','Historial']];
   var DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
-  var histEx='',tab='hoy', date=today(), days={}, settings={kcal:2200,prot:140,sedes:['Unicenter','Center Norte'],routine:{},routineText:'',equiv:{},supps:['Creatina','Proteína'],cycle:'',stdDay:[]}, store=null, saveTimers={};
+  var cfgFlag=false,histEx='',tab='hoy', date=today(), days={}, settings={kcal:2200,prot:140,sedes:['Unicenter','Center Norte'],routine:{},routineText:'',equiv:{},supps:['Creatina','Proteína'],cycle:'',stdDay:[]}, store=null, saveTimers={};
 
   function today(){var d=new Date();return fmt(d)}
   function fmt(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -96,7 +96,7 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
   function persistSettings(){
     if(store)store.cfg.set(settings).catch(function(){});else lsSet('gf-cfg',settings);
   }
-  function ensureCfg(){if(!settings.sedes||!settings.sedes.length)settings.sedes=['Unicenter','Center Norte'];if(!settings.routine)settings.routine={};if(!settings.equiv)settings.equiv={};if(!settings.supps)settings.supps=['Creatina','Proteína'];if(!settings.stdDay)settings.stdDay=[];if(!settings.titles)settings.titles={};if(!settings.defaultSede)settings.defaultSede=settings.sedes.indexOf('Center Norte')>=0?'Center Norte':settings.sedes[0];if(settings.sedes.indexOf(settings.defaultSede)<0)settings.defaultSede=settings.sedes[0];if(settings.cycle==null)settings.cycle='';if(!settings.routineText)settings.routineText=''}
+  function ensureCfg(){if(!settings.sedes||!settings.sedes.length)settings.sedes=['Unicenter','Center Norte'];if(!settings.routine)settings.routine={};if(!settings.equiv)settings.equiv={};if(!settings.supps)settings.supps=['Creatina','Proteína'];if(!settings.stdDay)settings.stdDay=[];if(!settings.progStart){settings.progStart=mondayOf(today());cfgFlag=true}if(!settings.titles)settings.titles={};if(!settings.defaultSede)settings.defaultSede=settings.sedes.indexOf('Center Norte')>=0?'Center Norte':settings.sedes[0];if(settings.sedes.indexOf(settings.defaultSede)<0)settings.defaultSede=settings.sedes[0];if(settings.cycle==null)settings.cycle='';if(!settings.routineText)settings.routineText=''}
   function init(){
     var l=lsGet('gf-days');if(l)days=l;var c=lsGet('gf-cfg');if(c)settings=c;
     ensureCfg();render();
@@ -111,7 +111,7 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
         var s=await cfg.get();if(s.exists)settings=Object.assign(settings,s.data());
         var snap=await daysCol.get();
         var fromDb={};snap.docs.forEach(function(x){fromDb[x.id]=JSON.parse(JSON.stringify(x.data()))});
-        days=Object.assign({},days,fromDb);ensureCfg();
+        days=Object.assign({},days,fromDb);ensureCfg();if(cfgFlag){cfgFlag=false;persistSettings()}
         store={days:daysCol,cfg:cfg};done=true;setStatus('Sincronizado ✓');render();
       }catch(e){}
     })();
@@ -166,7 +166,13 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
     function svc(){var l=sl.value.split(',').map(function(x){return x.trim()}).filter(Boolean);if(l.length)settings.supps=l;settings.cycle=cy.value;persistSettings();render()}
     sl.addEventListener('change',svc);cy.addEventListener('change',svc);
     sc.appendChild(el('details',{},[el('summary',{text:'Editar lista y esquema de ciclo'}),el('div',{class:'muted',text:'Suplementos (separados por coma)',style:'margin:8px 0 4px'}),sl,el('div',{class:'muted',text:'Esquema del ciclo',style:'margin:8px 0 4px'}),cy]));
-    [c1,c2,c3,sc,c4].forEach(function(c){w.appendChild(c)});return w;
+    var cwk=weekOf(date),cp=el('div',{class:'card'},[el('h2',{text:cwk>=1&&cwk<=8?wLabel(cwk):'Fuera de las 8 semanas del programa (semana '+cwk+')'}),el('div',{class:'muted',text:'Próximo entrenamiento sugerido: Día '+nextDia(date)+' · en Gym elegís el que quieras.'})]);
+    var ps=el('input',{type:'date',value:settings.progStart}),sdi=el('input',{value:settings.sedes.join(', ')}),dsel=el('select');
+    settings.sedes.forEach(function(x){var o=el('option',{value:x,text:x});if(x===settings.defaultSede)o.selected=true;dsel.appendChild(o)});
+    function sva(){if(ps.value)settings.progStart=ps.value;var ss=sdi.value.split(',').map(function(x){return x.trim()}).filter(Boolean);if(ss.length)settings.sedes=ss;settings.defaultSede=dsel.value;if(settings.sedes.indexOf(settings.defaultSede)<0)settings.defaultSede=settings.sedes[0];persistSettings();render()}
+    [ps,sdi,dsel].forEach(function(x){x.addEventListener('change',sva)});
+    var aj=el('details',{class:'card'},[el('summary',{text:'⚙ Ajustes: inicio del programa y sedes'}),el('div',{class:'muted',text:'Lunes en que empieza la Semana 1',style:'margin:8px 0 4px'}),ps,el('div',{class:'muted',text:'Sedes (la primera es la de referencia)',style:'margin:8px 0 4px'}),sdi,el('div',{class:'muted',text:'Sede por defecto',style:'margin:8px 0 4px'}),dsel]);
+    [cp,c1,c2,c3,sc,c4,aj].forEach(function(c){w.appendChild(c)});return w;
   }
 
   function vComida(){
@@ -202,101 +208,91 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
     return w;
   }
 
-  function parseRoutine(text){
-    var out={},titles={},cur=null;
-    text.split(/\r?\n/).forEach(function(raw){
-      var line=raw.trim();if(!line)return;
-      var m=line.match(/^(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b[\s:–-]*(.*)$/i);
-      if(m){var nm=m[1].toLowerCase().replace('miercoles','miércoles').replace('sabado','sábado');cur=DIAS.indexOf(nm);out[cur]=out[cur]||[];if(m[2])titles[cur]=m[2].trim();return}
-      if(cur===null)return;
-      line=line.replace(/^[-•*·]\s*/,'').replace(/^\d+[.)]\s+/,'');
-      var alts=[],parts=line.split('|');line=parts[0].trim();
-      parts.slice(1).forEach(function(pt){var am=pt.match(/^\s*alt(?:ernativas?)?\s*[:=]\s*(.*)$/i);if(am)alts=alts.concat(am[1].split(/[,;]/).map(function(x){return x.trim()}).filter(Boolean))});
-      var name=line,reps=[],a;
-      if(a=line.match(/^(.*?)[\s:–-]+(\d+)\s*[x×]\s*(\d+)\s*$/i)){name=a[1];for(var i=0;i<+a[2];i++)reps.push(+a[3])}
-      else if(a=line.match(/^(.*?)[\s:–]+((?:\d+\s*[-,\/]\s*)+\d+)\s*$/)){name=a[1];reps=a[2].split(/[-,\/]/).map(function(x){return +x.trim()})}
-      else{for(var j=0;j<4;j++)reps.push(0)}
-      out[cur].push({name:name.trim(),reps:reps,alts:alts});
+  var PROG=[[[["Press inclinado en Smith",3,"12-15","autoregulado"],["Press plano con mancuerna",4,"8-10","RIR 0"],["Pec deck",3,"12-15","RIR 1"],["Vuelos laterales polea",4,"10-12","RIR 0"],["Vuelos laterales con mancuerna",3,"12-15","RIR 1"],["Extensión de tríceps en cuerda",3,"12-15","RIR 0"],["Extensión de tríceps unil. en cuerda",3,"12-15","RIR 1"]],[["Press inclinado en Smith",3,"10-12","Fallo + técnica"],["Press plano con mancuerna",3,"12-15","RIR 0"],["Pec deck",3,"12-15","RIR 1"],["Vuelos laterales polea",3,"10-12","RIR 1"],["Vuelos laterales con mancuerna",3,"12-15","RIR 1"],["Extensión de tríceps en cuerda",4,"10-12","RIR 0"],["Extensión de tríceps unil. en cuerda",3,"12-15","RIR 1"]],[["Press inclinado en Smith",4,"8-10","Fallo + técnica"],["Press plano con mancuerna",4,"12-15","Fallo + técnica"],["Pec deck",3,"12-15","RIR 1"],["Vuelos laterales polea",3,"12-15","RIR 1"],["Vuelos laterales con mancuerna",3,"12-15","RIR 1"],["Extensión de tríceps en cuerda",3,"8-10","Fallo + técnica"],["Extensión de tríceps unil. en cuerda",3,"12-15","RIR 1"]],[["Press inclinado en Smith",3,"8-10","RIR 1"],["Press plano con mancuerna",4,"12-15","autoregulado"],["Pec deck",3,"12-15","RIR 1"],["Vuelos laterales polea",4,"8-10","RIR 1"],["Vuelos laterales con mancuerna",3,"12-15","RIR 1"],["Extensión de tríceps en cuerda",3,"8-10","autoregulado"],["Extensión de tríceps unil. en cuerda",3,"12-15","RIR 1"]],[["Press inclinado en Smith",3,"8-10","Fallo + técnica"],["Press plano con mancuerna",4,"10-12","RIR 0"],["Pec deck",3,"12-15","RIR 1"],["Vuelos laterales polea",4,"8-10","Fallo + técnica"],["Vuelos laterales con mancuerna",3,"12-15","RIR 1"],["Extensión de tríceps en cuerda",4,"8-10","RIR 0"],["Extensión de tríceps unil. en cuerda",3,"12-15","RIR 1"]],[["Press inclinado en Smith",4,"12-15","Fallo + técnica"],["Press plano con mancuerna",3,"10-12","RIR 0"],["Pec deck",3,"12-15","RIR 1"],["Vuelos laterales polea",3,"8-10","RIR 1"],["Vuelos laterales con mancuerna",3,"12-15","RIR 1"],["Extensión de tríceps en cuerda",4,"8-10","RIR 0"],["Extensión de tríceps unil. en cuerda",3,"12-15","RIR 1"]],[["Press inclinado en Smith",4,"10-12","RIR 1"],["Press plano con mancuerna",4,"10-12","Fallo + técnica"],["Pec deck",3,"12-15","RIR 1"],["Vuelos laterales polea",3,"12-15","RIR 1"],["Vuelos laterales con mancuerna",3,"12-15","RIR 1"],["Extensión de tríceps en cuerda",3,"8-10","RIR 1"],["Extensión de tríceps unil. en cuerda",3,"12-15","RIR 1"]],[["Press inclinado en Smith",4,"12-15","RIR 0"],["Press plano con mancuerna",4,"12-15","RIR 1"],["Pec deck",3,"12-15","RIR 1"],["Vuelos laterales polea",4,"8-10","Fallo + técnica"],["Vuelos laterales con mancuerna",3,"12-15","RIR 1"],["Extensión de tríceps en cuerda",3,"12-15","RIR 0"],["Extensión de tríceps unil. en cuerda",3,"12-15","RIR 1"]]],[[["Remo en máquina Hammer",4,"12-15","Fallo + técnica"],["Jalón agarre supino",4,"8-10","RIR 1"],["Pullover con polea",3,"12-15","RIR 1"],["Vuelos posteriores con polea",4,"12-15","RIR 1"],["Curl bíceps banco inclinado",4,"12-15","Fallo + técnica"],["Curl Scott",3,"10-12","RIR 1"]],[["Remo en máquina Hammer",4,"8-10","Fallo + técnica"],["Jalón agarre supino",4,"12-15","RIR 0"],["Pullover con polea",3,"12-15","RIR 1"],["Vuelos posteriores con polea",3,"8-10","RIR 0"],["Curl bíceps banco inclinado",3,"12-15","autoregulado"],["Curl Scott",3,"10-12","RIR 1"]],[["Remo en máquina Hammer",3,"10-12","RIR 1"],["Jalón agarre supino",4,"12-15","RIR 0"],["Pullover con polea",3,"12-15","RIR 1"],["Vuelos posteriores con polea",3,"10-12","Fallo + técnica"],["Curl bíceps banco inclinado",3,"8-10","autoregulado"],["Curl Scott",3,"10-12","RIR 1"]],[["Remo en máquina Hammer",4,"12-15","RIR 0"],["Jalón agarre supino",3,"10-12","RIR 0"],["Pullover con polea",3,"12-15","RIR 1"],["Vuelos posteriores con polea",3,"8-10","autoregulado"],["Curl bíceps banco inclinado",4,"8-10","RIR 0"],["Curl Scott",3,"10-12","RIR 1"]],[["Remo en máquina Hammer",3,"8-10","RIR 0"],["Jalón agarre supino",3,"10-12","autoregulado"],["Pullover con polea",3,"12-15","RIR 1"],["Vuelos posteriores con polea",3,"10-12","RIR 1"],["Curl bíceps banco inclinado",3,"8-10","autoregulado"],["Curl Scott",3,"10-12","RIR 1"]],[["Remo en máquina Hammer",3,"8-10","RIR 0"],["Jalón agarre supino",4,"12-15","Fallo + técnica"],["Pullover con polea",3,"12-15","RIR 1"],["Vuelos posteriores con polea",4,"8-10","RIR 1"],["Curl bíceps banco inclinado",3,"8-10","Fallo + técnica"],["Curl Scott",3,"10-12","RIR 1"]],[["Remo en máquina Hammer",4,"8-10","autoregulado"],["Jalón agarre supino",3,"8-10","RIR 0"],["Pullover con polea",3,"12-15","RIR 1"],["Vuelos posteriores con polea",3,"8-10","Fallo + técnica"],["Curl bíceps banco inclinado",3,"12-15","Fallo + técnica"],["Curl Scott",3,"10-12","RIR 1"]],[["Remo en máquina Hammer",3,"10-12","autoregulado"],["Jalón agarre supino",3,"8-10","autoregulado"],["Pullover con polea",3,"12-15","RIR 1"],["Vuelos posteriores con polea",3,"8-10","RIR 1"],["Curl bíceps banco inclinado",4,"12-15","Fallo + técnica"],["Curl Scott",3,"10-12","RIR 1"]]],[[["Prensa 45 grados",4,"10-12","autoregulado"],["Sentadilla en multipower",3,"12-15","autoregulado"],["Tijeras",3,"12-15","RIR 1"],["Curl femoral acostado",3,"8-10","RIR 0"],["Elevación de talones",3,"10-12","RIR 1"],["Reverse fly en peck deck",3,"12-15","RIR 1"]],[["Prensa 45 grados",4,"10-12","RIR 0"],["Sentadilla en multipower",4,"8-10","RIR 1"],["Tijeras",3,"12-15","RIR 1"],["Curl femoral acostado",4,"10-12","autoregulado"],["Elevación de talones",3,"10-12","RIR 0"],["Reverse fly en peck deck",3,"12-15","RIR 1"]],[["Prensa 45 grados",3,"8-10","Fallo + técnica"],["Sentadilla en multipower",3,"12-15","RIR 0"],["Tijeras",3,"12-15","RIR 1"],["Curl femoral acostado",3,"8-10","autoregulado"],["Elevación de talones",4,"10-12","autoregulado"],["Reverse fly en peck deck",3,"12-15","RIR 1"]],[["Prensa 45 grados",4,"8-10","Fallo + técnica"],["Sentadilla en multipower",3,"12-15","RIR 0"],["Tijeras",3,"12-15","RIR 1"],["Curl femoral acostado",4,"8-10","RIR 0"],["Elevación de talones",3,"12-15","RIR 0"],["Reverse fly en peck deck",3,"12-15","RIR 1"]],[["Prensa 45 grados",3,"10-12","RIR 1"],["Sentadilla en multipower",4,"10-12","RIR 0"],["Tijeras",3,"12-15","RIR 1"],["Curl femoral acostado",3,"8-10","autoregulado"],["Elevación de talones",4,"10-12","RIR 0"],["Reverse fly en peck deck",3,"12-15","RIR 1"]],[["Prensa 45 grados",3,"12-15","Fallo + técnica"],["Sentadilla en multipower",4,"10-12","autoregulado"],["Tijeras",3,"12-15","RIR 1"],["Curl femoral acostado",3,"8-10","RIR 0"],["Elevación de talones",4,"10-12","autoregulado"],["Reverse fly en peck deck",3,"12-15","RIR 1"]],[["Prensa 45 grados",3,"10-12","Fallo + técnica"],["Sentadilla en multipower",3,"10-12","RIR 0"],["Tijeras",3,"12-15","RIR 1"],["Curl femoral acostado",4,"12-15","RIR 0"],["Elevación de talones",3,"12-15","autoregulado"],["Reverse fly en peck deck",3,"12-15","RIR 1"]],[["Prensa 45 grados",3,"12-15","autoregulado"],["Sentadilla en multipower",3,"8-10","Fallo + técnica"],["Tijeras",3,"12-15","RIR 1"],["Curl femoral acostado",4,"8-10","RIR 1"],["Elevación de talones",4,"12-15","Fallo + técnica"],["Reverse fly en peck deck",3,"12-15","RIR 1"]]],[[["Press convergente",4,"10-12","Fallo + técnica"],["Remo un brazo con polea baja",4,"10-12","autoregulado"],["Dominadas en polea",3,"8-10","RIR 1"],["Cruce de poleas",3,"10-12","Fallo + técnica"],["Curl barra Z",3,"12-15","RIR 1"],["Extensión francesa en polea",3,"10-12","RIR 1"],["Elevación de talones de pie",3,"12-15","RIR 1"]],[["Press convergente",3,"12-15","RIR 1"],["Remo un brazo con polea baja",3,"8-10","Fallo + técnica"],["Dominadas en polea",3,"8-10","RIR 1"],["Cruce de poleas",4,"12-15","RIR 1"],["Curl barra Z",3,"12-15","RIR 1"],["Extensión francesa en polea",3,"10-12","RIR 1"],["Elevación de talones de pie",3,"12-15","RIR 1"]],[["Press convergente",3,"10-12","RIR 0"],["Remo un brazo con polea baja",3,"10-12","autoregulado"],["Dominadas en polea",3,"8-10","RIR 1"],["Cruce de poleas",4,"12-15","Fallo + técnica"],["Curl barra Z",3,"12-15","Fallo + técnica"],["Extensión francesa en polea",3,"10-12","RIR 1"],["Elevación de talones de pie",3,"12-15","RIR 1"]],[["Press convergente",4,"12-15","autoregulado"],["Remo un brazo con polea baja",3,"12-15","autoregulado"],["Dominadas en polea",3,"8-10","RIR 1"],["Cruce de poleas",4,"8-10","RIR 0"],["Curl barra Z",4,"10-12","RIR 1"],["Extensión francesa en polea",3,"10-12","RIR 1"],["Elevación de talones de pie",3,"12-15","RIR 1"]],[["Press convergente",4,"10-12","autoregulado"],["Remo un brazo con polea baja",3,"12-15","autoregulado"],["Dominadas en polea",3,"8-10","RIR 1"],["Cruce de poleas",4,"8-10","RIR 1"],["Curl barra Z",4,"12-15","RIR 0"],["Extensión francesa en polea",3,"10-12","RIR 1"],["Elevación de talones de pie",3,"12-15","RIR 1"]],[["Press convergente",4,"10-12","RIR 0"],["Remo un brazo con polea baja",4,"8-10","RIR 0"],["Dominadas en polea",3,"8-10","RIR 1"],["Cruce de poleas",4,"8-10","autoregulado"],["Curl barra Z",3,"10-12","RIR 0"],["Extensión francesa en polea",3,"10-12","RIR 1"],["Elevación de talones de pie",3,"12-15","RIR 1"]],[["Press convergente",3,"8-10","Fallo + técnica"],["Remo un brazo con polea baja",3,"8-10","RIR 1"],["Dominadas en polea",3,"8-10","RIR 1"],["Cruce de poleas",4,"10-12","RIR 1"],["Curl barra Z",3,"10-12","RIR 1"],["Extensión francesa en polea",3,"10-12","RIR 1"],["Elevación de talones de pie",3,"12-15","RIR 1"]],[["Press convergente",3,"10-12","Fallo + técnica"],["Remo un brazo con polea baja",3,"8-10","RIR 0"],["Dominadas en polea",3,"8-10","RIR 1"],["Cruce de poleas",4,"8-10","RIR 0"],["Curl barra Z",4,"12-15","autoregulado"],["Extensión francesa en polea",3,"10-12","RIR 1"],["Elevación de talones de pie",3,"12-15","RIR 1"]]],[[["Hip Thrust en máquina",4,"10-12","RIR 1"],["Hack pendular",4,"8-10","RIR 1"],["Extensión de cuádriceps",4,"12-15","Fallo + técnica"],["Curl femoral sentado",4,"12-15","RIR 0"],["Estocadas caminadas",3,"12-15","RIR 1"]],[["Hip Thrust en máquina",4,"12-15","RIR 1"],["Hack pendular",3,"12-15","Fallo + técnica"],["Extensión de cuádriceps",4,"12-15","Fallo + técnica"],["Curl femoral sentado",3,"10-12","RIR 0"],["Estocadas caminadas",3,"12-15","RIR 1"]],[["Hip Thrust en máquina",3,"8-10","autoregulado"],["Hack pendular",3,"8-10","Fallo + técnica"],["Extensión de cuádriceps",3,"8-10","autoregulado"],["Curl femoral sentado",4,"8-10","autoregulado"],["Estocadas caminadas",3,"12-15","RIR 1"]],[["Hip Thrust en máquina",3,"10-12","autoregulado"],["Hack pendular",4,"8-10","autoregulado"],["Extensión de cuádriceps",4,"8-10","RIR 1"],["Curl femoral sentado",3,"12-15","RIR 1"],["Estocadas caminadas",3,"12-15","RIR 1"]],[["Hip Thrust en máquina",4,"8-10","autoregulado"],["Hack pendular",4,"10-12","Fallo + técnica"],["Extensión de cuádriceps",4,"8-10","autoregulado"],["Curl femoral sentado",4,"10-12","RIR 0"],["Estocadas caminadas",3,"12-15","RIR 1"]],[["Hip Thrust en máquina",4,"10-12","RIR 1"],["Hack pendular",3,"12-15","autoregulado"],["Extensión de cuádriceps",3,"12-15","autoregulado"],["Curl femoral sentado",3,"10-12","RIR 1"],["Estocadas caminadas",3,"12-15","RIR 1"]],[["Hip Thrust en máquina",4,"10-12","autoregulado"],["Hack pendular",4,"10-12","RIR 0"],["Extensión de cuádriceps",4,"10-12","RIR 0"],["Curl femoral sentado",4,"8-10","RIR 0"],["Estocadas caminadas",3,"12-15","RIR 1"]],[["Hip Thrust en máquina",3,"8-10","autoregulado"],["Hack pendular",4,"8-10","RIR 1"],["Extensión de cuádriceps",3,"12-15","RIR 1"],["Curl femoral sentado",3,"10-12","autoregulado"],["Estocadas caminadas",3,"12-15","RIR 1"]]]];
+  var MUSCLE={'Press inclinado en Smith':'Pecho','Press plano con mancuerna':'Pecho','Pec deck':'Pecho','Press convergente':'Pecho','Cruce de poleas':'Pecho','Vuelos laterales polea':'Hombros','Vuelos laterales con mancuerna':'Hombros','Vuelos posteriores con polea':'Hombros','Reverse fly en peck deck':'Hombros','Extensión de tríceps en cuerda':'Tríceps','Extensión de tríceps unil. en cuerda':'Tríceps','Extensión francesa en polea':'Tríceps','Remo en máquina Hammer':'Espalda','Jalón agarre supino':'Espalda','Pullover con polea':'Espalda','Remo un brazo con polea baja':'Espalda','Dominadas en polea':'Espalda','Curl bíceps banco inclinado':'Bíceps','Curl Scott':'Bíceps','Curl barra Z':'Bíceps','Prensa 45 grados':'Piernas','Sentadilla en multipower':'Piernas','Hack pendular':'Piernas','Extensión de cuádriceps':'Piernas','Tijeras':'Glúteos','Hip Thrust en máquina':'Glúteos','Estocadas caminadas':'Glúteos','Curl femoral acostado':'Femorales','Curl femoral sentado':'Femorales','Elevación de talones':'Gemelos','Elevación de talones de pie':'Gemelos'};
+  var ALTS={'Press inclinado en Smith':['Press inclinado con mancuernas','Press inclinado en máquina'],'Press plano con mancuerna':['Press plano en máquina','Press plano en Smith'],'Pec deck':['Cruce de poleas','Aperturas con mancuernas'],'Press convergente':['Press plano en máquina','Press plano con mancuerna'],'Cruce de poleas':['Pec deck','Aperturas con mancuernas'],'Vuelos laterales polea':['Vuelos laterales con mancuerna','Vuelos laterales en máquina'],'Vuelos laterales con mancuerna':['Vuelos laterales polea','Vuelos laterales en máquina'],'Vuelos posteriores con polea':['Reverse fly en peck deck','Vuelos posteriores con mancuernas'],'Reverse fly en peck deck':['Vuelos posteriores con polea','Vuelos posteriores con mancuernas'],'Extensión de tríceps en cuerda':['Extensión de tríceps en barra','Press francés en polea'],'Extensión de tríceps unil. en cuerda':['Extensión de tríceps unil. con mancuerna','Extensión francesa en polea'],'Extensión francesa en polea':['Extensión de tríceps en cuerda','Press francés con barra Z'],'Remo en máquina Hammer':['Remo en polea baja','Remo con mancuerna','Remo en máquina convergente'],'Jalón agarre supino':['Jalón al pecho agarre ancho','Dominadas asistidas'],'Pullover con polea':['Pullover con mancuerna','Pullover en máquina'],'Remo un brazo con polea baja':['Remo con mancuerna','Remo en máquina Hammer'],'Dominadas en polea':['Jalón al pecho','Jalón agarre supino'],'Curl bíceps banco inclinado':['Curl con mancuernas','Curl en polea'],'Curl Scott':['Curl en máquina','Curl predicador con mancuerna'],'Curl barra Z':['Curl con mancuernas','Curl en polea'],'Prensa 45 grados':['Hack pendular','Prensa horizontal'],'Sentadilla en multipower':['Sentadilla goblet','Hack pendular'],'Hack pendular':['Prensa 45 grados','Sentadilla en multipower'],'Extensión de cuádriceps':['Sillón de cuádriceps unilateral','Sentadilla en multipower'],'Tijeras':['Estocadas caminadas','Sentadilla búlgara'],'Hip Thrust en máquina':['Hip thrust con barra','Puente de glúteo en multipower'],'Estocadas caminadas':['Tijeras','Sentadilla búlgara'],'Curl femoral acostado':['Curl femoral sentado','Peso muerto rumano con mancuernas'],'Curl femoral sentado':['Curl femoral acostado','Peso muerto rumano con mancuernas'],'Elevación de talones':['Elevación de talones de pie','Elevación de talones en prensa'],'Elevación de talones de pie':['Elevación de talones','Elevación de talones en prensa']};
+  function ymd(s){var p=s.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])}
+  function mondayOf(dt){var p=dt.split('-'),x=new Date(+p[0],+p[1]-1,+p[2]);return shift(dt,-((x.getDay()+6)%7))}
+  function weekOf(dt){return Math.floor((ymd(dt)-ymd(settings.progStart))/604800000)+1}
+  function wRange(w){var a=shift(settings.progStart,(w-1)*7);return [a,shift(a,6)]}
+  function sh(dt){var p=dt.split('-');return (+p[2])+'/'+(+p[1])}
+  function wLabel(w){var r=wRange(w);return 'Semana '+w+' · '+sh(r[0])+' al '+sh(r[1])}
+  function dowName(k){return DIAS[new Date(k+'T00:00:00').getDay()]}
+  function nextDia(dt){var ks=Object.keys(days).sort().filter(function(k){return k<dt&&days[k].prog&&days[k].ex.some(function(e){return doneSets(e).length})});return ks.length?days[ks[ks.length-1]].prog.dia%5+1:1}
+  function hiReps(t){var m=String(t).match(/(\d+)\s*-\s*(\d+)/);return m?+m[2]:(parseInt(t)||0)}
+  function loadDia(d,dia,week){
+    (PROG[dia-1][week-1]||[]).forEach(function(x){
+      var name=x[0],n=x[1],prev=lastSets(name,date),f=fac(name,d.sede);
+      var sets=[];for(var i=0;i<n;i++){var kg=0;if(prev){var ps=prev.sets[Math.min(i,prev.sets.length-1)];kg=Math.round(ps.kg*fac(name,prev.place)/f*2)/2}sets.push({kg:kg,reps:0,done:false})}
+      d.ex.push({id:uid(),name:name,alts:ALTS[name]||[],muscle:MUSCLE[name]||'',plan:{sets:n,reps:x[2],rir:x[3]},sets:sets});
     });
-    return {days:out,titles:titles};
-  }
-  function vRutina(){
-    var w=document.createDocumentFragment();
-    var ta=el('textarea',{placeholder:'Lunes - Piernas y glúteos\nSentadilla 4x12 | alt: Prensa, Hack\nPress hombros 8-10-12-14 | alt: Elevaciones laterales\n\nMartes - Espalda\n...'});ta.value=settings.routineText;
-    var sd=el('input',{value:settings.sedes.join(', ')});
-    var ds=el('select');settings.sedes.forEach(function(x){var o=el('option',{value:x,text:x});if(x===settings.defaultSede)o.selected=true;ds.appendChild(o)});
-    w.appendChild(el('div',{class:'card'},[el('h2',{text:'Rutina del entrenador'}),
-      el('div',{class:'muted',text:'Un día por bloque ("Lunes - Piernas y glúteos") y un ejercicio por línea: "Face pull 4x12" o "Press 8-10-12-14". Después de | alt: ponés ejercicios parecidos por si la máquina está ocupada.',style:'margin-bottom:8px'}),ta,
-      el('h2',{text:'Sedes (la primera es la de referencia)',style:'margin-top:12px'}),sd,el('h2',{text:'Sede por defecto',style:'margin-top:12px'}),ds,
-      el('button',{text:'Guardar rutina',style:'margin-top:10px',onclick:function(){
-        var pr=parseRoutine(ta.value);settings.routineText=ta.value;settings.routine=pr.days;settings.titles=pr.titles;
-        var ss=sd.value.split(',').map(function(x){return x.trim()}).filter(Boolean);if(ss.length)settings.sedes=ss;settings.defaultSede=ds.value;if(settings.sedes.indexOf(settings.defaultSede)<0)settings.defaultSede=settings.sedes[0];
-        persistSettings();render();}})]));
-    var sum=el('div',{class:'card'},[el('h2',{text:'Rutina guardada'})]),any=false;
-    [1,2,3,4,5,6,0].forEach(function(i){var l=settings.routine[i];if(!l)return;any=true;
-      sum.appendChild(el('div',{class:'item'},[el('div',{class:'sp'},[el('div',{text:DIAS[i][0].toUpperCase()+DIAS[i].slice(1)+(settings.titles[i]?' · '+settings.titles[i]:'')}),el('div',{class:'muted',text:l.map(function(x){return x.name+(x.reps[0]?' '+x.reps.join('-'):'')+(x.alts&&x.alts.length?' (+'+x.alts.length+' alt.)':'')}).join(' · ')})])]))});
-    if(!any)sum.appendChild(el('div',{class:'muted',text:'Todavía no cargaste ninguna rutina.'}));
-    w.appendChild(sum);return w;
+    d.prog={dia:dia,week:week};persistDay(date,true);render();
   }
 
   function vGym(){
-    var d=day(date),w=document.createDocumentFragment(),dow=new Date(date+'T00:00:00').getDay();
+    var d=day(date),w=document.createDocumentFragment();
     if(!d.sede)d.sede=settings.defaultSede||settings.sedes[0];
     var sel=el('select');settings.sedes.forEach(function(x){var o=el('option',{value:x,text:x});if(x===d.sede)o.selected=true;sel.appendChild(o)});
     sel.addEventListener('change',function(){d.sede=sel.value;persistDay(date);render()});
     w.appendChild(el('div',{class:'card'},[el('div',{class:'row'},[el('h2',{text:'Sede',style:'margin:0'}),el('div',{class:'sp'},[sel])])]));
 
-    var plan=settings.routine[dow];
-    if(!d.ex.length&&plan&&plan.length){
-      w.appendChild(el('div',{class:'card'},[el('h2',{text:'Rutina de '+DIAS[dow]+(settings.titles[dow]?' · '+settings.titles[dow]:'')+' · '+plan.length+' ejercicios'}),
-        el('div',{class:'muted',text:plan.map(function(x){return x.name}).join(' · '),style:'margin-bottom:8px'}),
-        el('button',{text:'Cargar rutina de hoy',onclick:function(){
-          plan.forEach(function(x){
-            var prev=lastSets(x.name,date),f=fac(x.name,d.sede);
-            d.ex.push({id:uid(),name:x.name,alts:x.alts||[],sets:x.reps.map(function(rp,i){
-              var kg=0;if(prev){var ps=prev.sets[Math.min(i,prev.sets.length-1)];kg=Math.round(ps.kg*fac(x.name,prev.place)/f*2)/2}
-              return {kg:kg,reps:rp,done:false}})});
-          });persistDay(date);render();}})]));
+    if(!d.prog||!d.ex.length){
+      var defW=Math.min(8,Math.max(1,weekOf(date)));
+      var wsel=el('select');for(var i=1;i<=8;i++){var o=el('option',{value:String(i),text:wLabel(i)});if(i===defW)o.selected=true;wsel.appendChild(o)}
+      var nd=nextDia(date),bs=el('div',{class:'sets'});
+      [1,2,3,4,5].forEach(function(n){bs.appendChild(el('button',{class:n===nd?'':'ghost',text:'Día '+n+(n===nd?' ★':''),onclick:function(){loadDia(d,n,+wsel.value)}}))});
+      w.appendChild(el('div',{class:'card'},[el('h2',{text:'¿Qué día entrenás hoy?'}),wsel,el('div',{class:'muted',text:'★ = el que sigue. Tocá un día y se arma con las series, reps y RIR de esa semana.',style:'margin:8px 0'}),bs]));
+    }else{
+      var cb=el('button',{class:'ghost',text:'Cambiar de día'}),armed=false;
+      cb.addEventListener('click',function(){if(!armed){armed=true;cb.textContent='¿Seguro? Borra lo de hoy';return}d.ex=[];d.prog=null;persistDay(date,true);render()});
+      w.appendChild(el('div',{class:'card'},[el('div',{class:'row'},[el('h2',{class:'sp',style:'margin:0',text:'Día '+d.prog.dia+' · '+wLabel(d.prog.week)}),cb])]));
+      var strip=el('div',{class:'sets'});
+      d.ex.forEach(function(e){var dn=doneSets(e).length,tot=e.sets.length,ok=tot>0&&dn>=tot;
+        strip.appendChild(el('button',{class:ok?'':'ghost',text:(ok?'✓ ':'')+e.name+' '+dn+'/'+tot,onclick:function(){var t=document.getElementById('ex-'+e.id);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}}))});
+      w.appendChild(el('div',{class:'card'},[el('h2',{text:'Ejercicios · en el orden que puedas'}),strip]));
     }
+
     var n=el('input',{placeholder:'Agregar ejercicio suelto (ej: Face pull)',list:'exn'});
     var names={};Object.keys(days).forEach(function(k){days[k].ex.forEach(function(e){names[e.name]=1})});
     var dl=el('datalist',{id:'exn'});Object.keys(names).forEach(function(x){dl.appendChild(el('option',{value:x}))});
     var addBox=el('details',{class:'card',style:'margin-top:0'},[el('summary',{text:'+ Agregar ejercicio suelto'}),el('div',{class:'row',style:'margin-top:8px'},[n,el('button',{text:'Agregar',onclick:function(){
-      if(!n.value.trim())return;var prev=lastSets(n.value.trim(),date),f=fac(n.value.trim(),d.sede);
-      var kg=prev?Math.round(prev.sets[0].kg*fac(n.value.trim(),prev.place)/f*2)/2:0;
-      d.ex.push({id:uid(),name:n.value.trim(),sets:[{kg:kg,reps:prev?prev.sets[0].reps:0,done:false}]});persistDay(date);render()}})]),dl]);
+      if(!n.value.trim())return;var nm=n.value.trim(),prev=lastSets(nm,date),f=fac(nm,d.sede);
+      var kg=prev?Math.round(prev.sets[0].kg*fac(nm,prev.place)/f*2)/2:0;
+      d.ex.push({id:uid(),name:nm,muscle:MUSCLE[nm]||'',alts:ALTS[nm]||[],sets:[{kg:kg,reps:prev?prev.sets[0].reps:0,done:false}]});persistDay(date);render()}})]),dl]);
 
-    d.ex.forEach(function(e){
+    d.ex.forEach(function(e,ei){
       var sede=sedeOf(d,e),f=fac(e.name,sede),prev=lastSets(e.name,date);
-      var card=el('div',{class:'card'},[el('div',{class:'row'},[el('h2',{text:e.name,class:'sp',style:'margin:0'}),el('button',{class:'x',text:'×','aria-label':'Borrar ejercicio',onclick:function(){d.ex=d.ex.filter(function(x){return x.id!==e.id});persistDay(date);render()}})])]);
+      var card=el('div',{class:'card',id:'ex-'+e.id},[el('div',{class:'row'},[el('h2',{text:e.name,class:'sp',style:'margin:0'}),e.muscle?el('span',{class:'chip',text:e.muscle}):null,el('button',{class:'x',text:'×','aria-label':'Borrar ejercicio',onclick:function(){d.ex=d.ex.filter(function(x){return x.id!==e.id});persistDay(date);render()}})])]);
+      if(e.plan)card.appendChild(el('div',{class:'muted',text:e.plan.sets+' × '+e.plan.reps+' · '+e.plan.rir}));
       if(prev)card.appendChild(el('div',{class:'hint',text:'Última vez ('+prev.date+(prev.place?' · '+prev.place:'')+'): '+prev.sets.map(function(x){return x.kg+'×'+x.reps}).join(' · ')}));
       if(e.sets.length)card.appendChild(el('div',{class:'shead'},[el('span'),el('span',{text:'kg'}),el('span',{text:'reps'}),el('span',{text:'✓'})]));
       e.sets.forEach(function(st,i){
-        var kg=el('input',{type:'number',step:'0.5',placeholder:'kg',value:st.kg||''}),rp=el('input',{type:'number',placeholder:'reps',value:st.reps||''});
+        var kg=el('input',{type:'number',step:'0.5',placeholder:'kg',value:st.kg||''}),rp=el('input',{type:'number',placeholder:e.plan?e.plan.reps:'reps',value:st.reps||''});
         var ck=el('input',{type:'checkbox'});ck.checked=st.done!==false;
         kg.setAttribute('inputmode','decimal');rp.setAttribute('inputmode','numeric');
         function up(){st.kg=num(kg.value);st.reps=num(rp.value);st.done=ck.checked;persistDay(date)}
         kg.addEventListener('input',up);rp.addEventListener('input',up);
         kg.addEventListener('change',function(){up();render()});rp.addEventListener('change',function(){up();render()});
-        ck.addEventListener('change',function(){up();render()});
+        ck.addEventListener('change',function(){if(ck.checked&&!num(rp.value)&&e.plan)rp.value=hiReps(e.plan.reps);up();render()});
         card.appendChild(el('div',{class:'srow'},[el('span',{class:'muted',text:String(i+1)}),kg,rp,ck]));
       });
       var mx=0;doneSets(e).forEach(function(x){mx=Math.max(mx,x.kg*f)});
-      card.appendChild(el('div',{class:'row'},[el('button',{class:'ghost',text:'+ Serie',onclick:function(){var l=e.sets[e.sets.length-1]||{kg:0,reps:0};e.sets.push({kg:l.kg,reps:l.reps,done:false});persistDay(date);render()}}),
+      card.appendChild(el('div',{class:'row'},[el('button',{class:'ghost',text:'+ Serie',onclick:function(){var l=e.sets[e.sets.length-1]||{kg:0,reps:0};e.sets.push({kg:l.kg,reps:0,done:false});persistDay(date);render()}}),
         el('button',{class:'ghost',text:'− Serie',onclick:function(){e.sets.pop();persistDay(date);render()}}),
-        el('span',{class:'muted sp',text:doneSets(e).length+' hechas · '+Math.round(doneSets(e).reduce(function(a,x){return a+x.kg*f*x.reps},0))+' kg vol. equiv.'+(mx?' · máx '+Math.round(mx*10)/10:'')})]));
+        el('span',{class:'muted sp',text:doneSets(e).length+' hechas · '+Math.round(doneSets(e).reduce(function(a,x){return a+x.kg*f*x.reps},0))+' kg vol.'+(mx?' · máx '+Math.round(mx*10)/10:'')})]));
+      if(ei<d.ex.length-1)card.appendChild(el('button',{class:'ghost',style:'margin-top:8px;width:100%',text:'⏭ Máquina ocupada · dejar para después',onclick:function(){d.ex.splice(ei,1);d.ex.push(e);persistDay(date,true);render();window.scrollTo({top:0,behavior:'smooth'})}}));
       function swapTo(nm){
         nm=nm.trim();if(!nm)return;e.swapOf=e.swapOf||e.name;
-        var pv=lastSets(nm,date),f2=fac(nm,sede);e.name=nm;
+        var pv=lastSets(nm,date),f2=fac(nm,sede);e.name=nm;e.muscle=MUSCLE[nm]||e.muscle;
         e.sets.forEach(function(st,i){if(st.done)return;st.kg=pv?Math.round(pv.sets[Math.min(i,pv.sets.length-1)].kg*fac(nm,pv.place)/f2*2)/2:0});
         persistDay(date,true);render();
       }
-      var orig=e.swapOf||e.name,alts=(e.alts||[]).filter(function(a){return a!==e.name}),sw=el('div',{class:'sets',style:'margin-top:8px'});
-      if(e.swapOf&&e.swapOf!==e.name)sw.appendChild(el('button',{class:'ghost',text:'↩ Volver a '+e.swapOf,onclick:function(){swapTo(e.swapOf);e.swapOf=''}}));
+      var alts=(e.alts||[]).filter(function(a){return a!==e.name}),sw=el('div',{class:'sets',style:'margin-top:8px'});
+      if(e.swapOf&&e.swapOf!==e.name)sw.appendChild(el('button',{class:'ghost',text:'↩ Volver a '+e.swapOf,onclick:function(){var o=e.swapOf;swapTo(o);e.swapOf=''}}));
       alts.forEach(function(a){sw.appendChild(el('button',{class:'ghost',text:a,onclick:function(){swapTo(a)}}))});
       var oth=el('input',{placeholder:'Otro ejercicio…',list:'exn'});
       oth.addEventListener('change',function(){swapTo(oth.value)});
-      card.appendChild(el('details',{},[el('summary',{text:'🔁 Máquina ocupada · cambiar por otro'+(e.swapOf&&e.swapOf!==e.name?' (original: '+e.swapOf+')':'')}),sw,oth]));
+      card.appendChild(el('details',{},[el('summary',{text:'🔁 Cambiar por un ejercicio parecido'+(e.swapOf&&e.swapOf!==e.name?' (original: '+e.swapOf+')':'')}),el('div',{class:'muted',text:'Alternativas sugeridas, revisalas.',style:'margin-top:6px'}),sw,oth]));
       if(sede&&sede!==settings.sedes[0]){
         var a=el('input',{type:'number',value:20}),b=el('input',{type:'number',step:'0.5',value:Math.round(20*f*10)/10});
         b.addEventListener('change',function(){var A=num(a.value),B=num(b.value);if(A>0&&B>0){var k=e.name.toLowerCase();settings.equiv[k]=settings.equiv[k]||{};settings.equiv[k][sede]=B/A;persistSettings();render()}});
@@ -306,6 +302,34 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
       w.appendChild(card);
     });
     w.appendChild(addBox);
+    return w;
+  }
+
+  var semW=0;
+  function vSemana(){
+    var w=document.createDocumentFragment();
+    if(!semW)semW=Math.min(8,Math.max(1,weekOf(date)));
+    var ws=el('select');for(var i=1;i<=8;i++){var o=el('option',{value:String(i),text:wLabel(i)});if(i===semW)o.selected=true;ws.appendChild(o)}
+    ws.addEventListener('change',function(){semW=+ws.value;render()});
+    var r=wRange(semW),keys=[];for(var j=0;j<7;j++)keys.push(shift(r[0],j));
+    w.appendChild(el('div',{class:'card'},[ws,el('div',{class:'muted',text:'Del '+r[0]+' al '+r[1],style:'margin-top:6px'})]));
+
+    var tc=el('div',{class:'card'},[el('h2',{text:'🏋️ Entrenamiento · semana '+semW})]);
+    var ses=keys.filter(function(k){return days[k]&&days[k].ex.some(function(e){return doneSets(e).length})});
+    var tp=0,td=0,tv=0;
+    ses.forEach(function(k){var x=days[k],pl=0,dn=0;x.ex.forEach(function(e){pl+=e.sets.length;dn+=doneSets(e).length});var v=vol(x);tp+=pl;td+=dn;tv+=v;
+      tc.appendChild(el('div',{class:'item'},[el('div',{class:'sp'},[el('div',{text:dowName(k)+' '+sh(k)+(x.prog?' · Día '+x.prog.dia:'')}),el('div',{class:'muted',text:(x.sede||'')+' · '+dn+'/'+pl+' series · '+Math.round(v)+' kg vol.'})])]))});
+    if(!ses.length)tc.appendChild(el('div',{class:'muted',text:'Sin entrenamientos registrados esta semana.'}));
+    else tc.insertBefore(el('div',{class:'muted',text:ses.length+' sesiones · '+td+' series hechas de '+tp+' planificadas · '+Math.round(tv)+' kg de volumen',style:'margin-bottom:6px'}),tc.children[1]);
+    w.appendChild(tc);
+
+    var mc=el('div',{class:'card'},[el('h2',{text:'🍽 Comida · semana '+semW})]);
+    var fd=keys.filter(function(k){return days[k]&&days[k].meals.length}),ak=0,ap=0;
+    fd.forEach(function(k){var t=totals(days[k]);ak+=t.kcal;ap+=t.prot;
+      mc.appendChild(el('div',{class:'item'},[el('div',{class:'sp',text:dowName(k)+' '+sh(k)}),el('div',{class:'muted',text:Math.round(t.kcal)+' kcal · '+Math.round(t.prot)+' g prot'})]))});
+    if(!fd.length)mc.appendChild(el('div',{class:'muted',text:'Sin comidas registradas esta semana.'}));
+    else mc.insertBefore(el('div',{class:'muted',text:fd.length+' días · promedio '+Math.round(ak/fd.length)+' kcal y '+Math.round(ap/fd.length)+' g de proteína (metas '+settings.kcal+' / '+settings.prot+')',style:'margin-bottom:6px'}),mc.children[1]);
+    w.appendChild(mc);
     return w;
   }
 
@@ -351,7 +375,7 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
     TABS.forEach(function(t){tb.appendChild(el('button',{text:t[1],class:tab===t[0]?'on':'',onclick:function(){tab=t[0];render()}}))});
     document.getElementById('date').value=date;
     var v=document.getElementById('view');v.textContent='';v.style.cssText='display:flex;flex-direction:column;gap:14px';
-    v.appendChild({hoy:vHoy,comida:vComida,gym:vGym,rutina:vRutina,hist:vHist}[tab]());
+    v.appendChild({hoy:vHoy,comida:vComida,gym:vGym,sem:vSemana,hist:vHist}[tab]());
   }
 
   document.getElementById('save').onclick=function(){persistDay(date,true);persistSettings()};
