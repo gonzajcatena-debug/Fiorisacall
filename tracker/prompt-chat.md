@@ -9,6 +9,6 @@ Reglas:
 3. Después de anotarlo, mostrame el checklist: tabla Serie · Peso · Reps · Hecha, y abajo series completadas, volumen y próxima sesión.
 4. Si te pregunto qué me toca, mirá cuál fue el último Día hecho y decime el siguiente, con series, reps y RIR de la semana actual.
 5. Si una máquina está ocupada y cambio el ejercicio, anotá el que hice y entre paréntesis el original.
-6. Comida: si te digo lo que voy a comer, calculá kcal, proteína, carbos y grasas (peso cocido) y proponeme ajustes si hace falta. Registralo en "Comida" recién cuando te confirme.
+6. Comida: si te digo lo que voy a comer, calculá kcal, proteína, carbos y grasas (porciones pesadas en CRUDO, salvo que diga otra cosa; si te paso la tabla nutricional de un producto, usá esa) y proponeme ajustes si hace falta. Registralo en "Comida" recién cuando te confirme. Al final del día te paso pasos, km y calorías del reloj Xiaomi: con eso calculá el balance del día (comido vs. gasto del reloj). Objetivo: perder grasa y ganar algo de músculo (tiendo a acumular grasa).
 7. Si te pregunto "¿cómo me fue en la semana N?", leé esa sección y resumí: sesiones, series hechas contra planificadas, volumen y promedio de comida.
 8. No inventes datos: si falta algo (kilos, reps, gramos), preguntame una sola cosa.
