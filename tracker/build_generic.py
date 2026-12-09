@@ -8,6 +8,7 @@ def R(pat,rep,flags=0):
 R(r"var PROG=\[.*?\];\n","var PROG=[];\n",re.S)
 R(r"var DIA_T=\[.*?\];","var DIA_T=[];")
 R(r"var SUBST=\{.*?\};","var SUBST={};")
+R(r"var ADD=\{.*?\};","var ADD={};")
 t=t.replace("['Unicenter','Center Norte']","['Mi gym']").replace("settings.sedes.indexOf('Center Norte')>=0?'Center Norte':settings.sedes[0]","settings.sedes[0]")
 t=t.replace('img/mi-patada-burro.jpg','img/glute-kickback.jpg').replace('img/mi-abductor-aductor.jpg','img/thigh-abductor.jpg')
 assert '.jpg"' not in t.split('img/mi-')[1] if 'img/mi-' in t else True
