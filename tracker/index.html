@@ -314,8 +314,8 @@ function anatSVG(p,s,wd){
   function CP(){var c=settings.myProg;return c&&c.days&&c.days.length?c:null}
   function nDias(){var c=CP();return c?c.days.length:PROG.length}
   function diaT(n){var c=CP();return c?((c.days[n-1]||{}).title||''):(DIA_T[n-1]||'')}
-  var ADD={3:[['Peso muerto rumano con mancuernas',3,'10-12','RIR 1']],5:[['Abducción en máquina',3,'12-15','RIR 1'],['Patada de glúteo en máquina',3,'12-15','RIR 1']]};
-  function diaList(dia,week){var c=CP();if(c)return (c.days[dia-1]||{}).ex||[];return ((PROG[dia-1]||[])[week-1]||[]).concat(ADD[dia]||[])}
+  var ADD={3:[['Peso muerto rumano con mancuernas',3,'10-12','RIR 1']],5:[['Patada de glúteo en máquina',3,'12-15','RIR 1']]};var PRE={5:[['Abducción en máquina',3,'12-15','RIR 1'],['Aducción en máquina',3,'12-15','RIR 1']]};
+  function diaList(dia,week){var c=CP();if(c)return (c.days[dia-1]||{}).ex||[];return (PRE[dia]||[]).concat((PROG[dia-1]||[])[week-1]||[],ADD[dia]||[])}
   function isPri(n){var c=CP();return c?!!(c.days[n-1]||{}).pri:(n===3||n===5)}
   var GUESS=[[/hip|gl[uú]te|patada|abducci|puente|kickback/i,'Glúteos'],[/femoral|isquio|peso muerto|rumano/i,'Femorales'],[/talon|gemel|pantorr/i,'Gemelos'],[/sentadilla|prensa|hack|cu[aá]driceps|estocada|zancada|tijera|b[uú]lgara|aducci|step/i,'Piernas'],[/abdom|crunch|plancha|oblicu|rueda|elevaci[oó]n de piernas/i,'Abdomen'],[/tr[ií]ceps|franc[eé]s|fondos/i,'Tríceps'],[/curl|b[ií]ceps|martillo|scott/i,'Bíceps'],[/remo|jal[oó]n|dominad|pullover|dorsal|espalda/i,'Espalda'],[/vuelo|lateral|militar|hombro|arnold|face pull|frontal|posterior/i,'Hombros'],[/press|pecho|apertura|pec deck|cruce/i,'Pecho']];
   function guessMuscle(n){if(MUSCLE[n])return MUSCLE[n];for(var i=0;i<GUESS.length;i++)if(GUESS[i][0].test(n))return GUESS[i][1];return ''}
