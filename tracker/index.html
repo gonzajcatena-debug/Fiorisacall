@@ -401,7 +401,7 @@ function anatSVG(p,s,wd){
         var kg=el('input',{type:'text',placeholder:'kg (ej 40+20)',value:st.kg?String(st.kg):''}),rp=el('select');kg.addEventListener('blur',function(){if(kg.value.indexOf('+')>=0)kg.value=String(num(kg.value)).replace('.',',')});
         rp.appendChild(el('option',{value:'',text:e.plan?e.plan.reps:'reps'}));
         var rs=[];for(var q=4;q<=16;q++)rs.push(q);if(st.reps&&rs.indexOf(st.reps)<0){rs.push(st.reps);rs.sort(function(x,y){return x-y})}
-        rs.forEach(function(q){var o=el('option',{value:String(q),text:String(q)});if(st.reps===q)o.selected=true;rp.appendChild(o)});
+        var dr=st.reps||(prev&&prev.sets[Math.min(i,prev.sets.length-1)].reps)||12;rs.forEach(function(q){var o=el('option',{value:String(q),text:String(q)});if(dr===q)o.selected=true;rp.appendChild(o)});
         var ck=el('input',{type:'checkbox'});ck.checked=st.done!==false;
         kg.setAttribute('inputmode','decimal');
         function up(){st.kg=num(kg.value);st.reps=num(rp.value);st.done=ck.checked;sv(date);refresh()}
