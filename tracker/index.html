@@ -52,6 +52,7 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
 .hist{display:flex;align-items:flex-end;gap:5px;height:90px;margin:8px 0 4px}
 .hist div{flex:1;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;opacity:.85}
 .hist div.gym{background:var(--ok)}
+details.exw{margin-top:0}details.exw>summary.exs{display:flex;flex-direction:column;gap:2px;color:var(--text);font-size:17px;list-style:none;padding:2px 0}details.exw>summary.exs::-webkit-details-marker{display:none}details.exw>summary.exs .exn{font-weight:700}details.exw>summary.exs .exn::before{content:'▸ ';color:var(--muted)}details.exw[open]>summary.exs .exn::before{content:'▾ '}details.exw.fin{background:rgba(56,189,248,.16);border-color:#38bdf8}details.exw.fin>summary.exs .exn{color:#0ea5e9}
 </style>
 </head>
 <body>
@@ -70,7 +71,7 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padd
 (function(){
   var TABS=[['hoy','Hoy'],['comida','Comida'],['gym','Gym'],['sem','Semana'],['hist','Historial']];
   var DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
-  var cfgFlag=false,histEx='',tab='hoy', date=today(), days={}, settings={kcal:2200,prot:140,sedes:['Unicenter','Center Norte'],routine:{},routineText:'',equiv:{},supps:['Creatina','Proteína'],cycle:'',stdDay:[]}, store=null, saveTimers={};
+  var OPEN={},cfgFlag=false,histEx='',tab='hoy', date=today(), days={}, settings={kcal:2200,prot:140,sedes:['Unicenter','Center Norte'],routine:{},routineText:'',equiv:{},supps:['Creatina','Proteína'],cycle:'',stdDay:[]}, store=null, saveTimers={};
 
   function today(){var d=new Date();return fmt(d)}
   function fmt(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -383,12 +384,12 @@ function anatSVG(p,s,wd){
       var kg=prev?Math.round(prev.sets[0].kg*fac(nm,prev.place)/f*100)/100:0;
       d.ex.push({id:uid(),name:nm,extra:true,muscle:MUSCLE[nm]||'',alts:ALTS[nm]||[],sets:[0,1,2].map(function(){return {kg:kg,reps:0,done:false}})});persistDay(date);render()}})]),dl]);
 
-    function mk(e,ei,virt){
+    function mk(e,ei,virt,inner){
       function own(){if(virt&&d.ex.indexOf(e)<0){d.ex.push(e);virt=false}}
       function sv(a,b){own();persistDay(a,b)}
       var sede=sedeOf(d,e),f=fac(e.name,sede),prev=lastSets(e.name,date);
       var dnEl=null,vlEl=null;function refresh(){if(!dnEl)return;dnEl.textContent=doneSets(e).length+'/'+e.sets.length;vlEl.textContent=Math.round(doneSets(e).reduce(function(x,y){return x+y.kg*f*y.reps},0))+' kg'}
-      var card=el('div',{class:virt?'':'card',id:'ex-'+e.id},[el('div',{class:'row'},[el('h2',{text:e.name,class:'sp',style:'margin:0'}),e.extra?el('span',{class:'chip',text:'Extra'}):null,e.muscle?el('span',{class:'chip',text:e.muscle}):null,virt?null:el('button',{class:'x',text:'×','aria-label':'Borrar ejercicio',onclick:function(){d.ex=d.ex.filter(function(x){return x.id!==e.id});sv(date);render()}})])]);
+      var card=el('div',{class:(virt||inner)?'':'card',id:inner?'':'ex-'+e.id},[el('div',{class:'row'},[el('h2',{text:inner?'':e.name,class:'sp',style:'margin:0'}),e.extra?el('span',{class:'chip',text:'Extra'}):null,e.muscle?el('span',{class:'chip',text:e.muscle}):null,virt?null:el('button',{class:'x',text:'×','aria-label':'Borrar ejercicio',onclick:function(){d.ex=d.ex.filter(function(x){return x.id!==e.id});sv(date);render()}})])]);
       if(e.plan){card.appendChild(el('div',{class:'muted',text:e.plan.sets+' × '+e.plan.reps+' · '+e.plan.rir}));var tr0=tempoRange(e.plan.reps);if(tr0)card.appendChild(el('div',{class:'muted',text:'⏱ Serie ideal ≈ '+tr0.lo+'–'+tr0.hi+' s · bajá en 2-3 s, subí en 1-2 s'}))}
       if(PHOTO[e.name])card.appendChild(el('div',{style:'margin:8px 0 2px'},[el('img',{src:PHOTO[e.name],alt:e.name,loading:'lazy',style:'width:100%;max-height:340px;object-fit:contain;border-radius:10px;display:block'}),el('div',{class:'muted',text:PHOTO[e.name].indexOf('img/mi-')===0?'Tu máquina':'Inicio → final del movimiento',style:'font-size:12px;text-align:center;margin-top:2px'})]));
       var mu=musOf(e);
@@ -413,7 +414,7 @@ function anatSVG(p,s,wd){
         el('button',{class:'ghost',text:'− Serie',onclick:function(){e.sets.pop();sv(date);render()}})]));
       dnEl=el('div',{class:'big'});vlEl=el('div',{class:'big'});refresh();
       card.appendChild(el('div',{class:'grid2',style:'margin-top:12px'},[el('div',{},[el('div',{class:'muted',text:'Series completadas'}),dnEl]),el('div',{},[el('div',{class:'muted',text:'Volumen registrado'}),vlEl])]));
-      card.appendChild(el('button',{style:'width:100%;margin-top:10px',text:'💾 Guardar ejercicio',onclick:function(){sv(date,true)}}));
+      card.appendChild(el('button',{style:'width:100%;margin-top:10px',text:inner&&e.fin?'💾 Guardar cambios':'✅ Terminé · guardar y cerrar',onclick:function(){if(!inner){sv(date,true);return}e.fin=true;OPEN[e.id]=false;sv(date,true);render();setTimeout(function(){var nx=document.querySelector('details.exw:not(.fin)');if(nx)nx.scrollIntoView({behavior:'smooth',block:'start'})},50)}}));
       if(HOW[e.name])card.appendChild(el('details',{},[el('summary',{text:'📖 Técnica (guía general)'}),el('div',{class:'muted',text:HOW[e.name]+' Si tu entrenador te indicó otra cosa, manda él.',style:'margin-top:6px'})]));
       if(!e.extra&&ei<d.ex.length-1)card.appendChild(el('button',{class:'ghost',style:'margin-top:8px;width:100%',text:'⏭ Máquina ocupada · dejar para después',onclick:function(){d.ex.splice(ei,1);d.ex.push(e);sv(date,true);render();window.scrollTo({top:0,behavior:'smooth'})}}));
       function swapTo(nm){
@@ -437,17 +438,21 @@ function anatSVG(p,s,wd){
       }
       return card;
     }
+    function wrapEx(e,ei){
+      var dn=doneSets(e).length,cur=d.ex.filter(function(x){return !x.extra&&!x.fin})[0],op=OPEN[e.id]!=null?OPEN[e.id]:(e===cur);
+      var dt=el('details',{class:'card exw'+(e.fin?' fin':''),id:'ex-'+e.id},[el('summary',{class:'exs'},[el('span',{class:'exn',text:(e.fin?'✓ ':'')+e.name}),el('span',{class:'muted',text:(e.muscle||'')+' · '+dn+'/'+e.sets.length+' series',style:'font-weight:400;font-size:13px'})]),mk(e,ei,false,true)]);
+      if(op)dt.open=true;dt.addEventListener('toggle',function(){OPEN[e.id]=dt.open});return dt}
     function newEx(x,g){var prev=lastSets(x,date),f=fac(x,d.sede),kg=prev?Math.round(prev.sets[0].kg*fac(x,prev.place)/f*100)/100:0;return {id:uid(),name:x,extra:true,muscle:g||MUSCLE[x]||'',alts:ALTS[x]||[],sets:[0,1,2].map(function(){return {kg:kg,reps:0,done:false}})}}
     function virtCard(x,g){var e=newEx(x,g);return el('details',{class:'card'},[el('summary',{style:'font-weight:600'},['＋ '+x+'  ',el('span',{class:'muted',text:g,style:'font-weight:400'})]),mk(e,-1,true)])}
-    d.ex.forEach(function(e,ei){if(!e.extra)w.appendChild(mk(e,ei,false))});
+    d.ex.forEach(function(e,ei){if(!e.extra)w.appendChild(wrapEx(e,ei))});
     if(d.prog&&d.ex.length){
       var present={},gs=[];d.ex.forEach(function(e){present[e.name]=1;if(e.swapOf)present[e.swapOf]=1;if(!e.extra&&e.muscle&&gs.indexOf(e.muscle)<0)gs.push(e.muscle)});
       var PRI=['Glúteos','Piernas','Femorales'];gs.sort(function(a,b){var x=PRI.indexOf(a),y=PRI.indexOf(b);return (x<0?9:x)-(y<0?9:y)});
       w.appendChild(el('div',{class:'card'},[el('h2',{text:'Anexos · si te da el tiempo',style:'margin:0'}),el('div',{class:'muted',text:'Mismo checklist que los de arriba: abrí el que hagas, anotá kilos y tildá.'})]));
-      d.ex.forEach(function(e,ei){if(e.extra&&e.muscle!=='Abdomen')w.appendChild(mk(e,ei,false))});
+      d.ex.forEach(function(e,ei){if(e.extra&&e.muscle!=='Abdomen')w.appendChild(wrapEx(e,ei))});
       gs.forEach(function(g){catalog(g).filter(function(x){return !present[x]}).forEach(function(x){w.appendChild(virtCard(x,g))})});
       w.appendChild(el('div',{class:'card'},[el('h2',{text:'Abdominales · al final',style:'margin:0'}),el('div',{class:'muted',text:'Elegí 2 o 3, 3 series de 12-15.'})]));
-      d.ex.forEach(function(e,ei){if(e.extra&&e.muscle==='Abdomen')w.appendChild(mk(e,ei,false))});
+      d.ex.forEach(function(e,ei){if(e.extra&&e.muscle==='Abdomen')w.appendChild(wrapEx(e,ei))});
       catalog('Abdomen').filter(function(x){return !present[x]}).forEach(function(x){w.appendChild(virtCard(x,'Abdomen'))});
       if(!d.stretch)d.stretch={};var sl=[];gs.concat(d.ex.some(function(e){return e.muscle==='Abdomen'})?['Abdomen']:[]).forEach(function(g){(STRETCH[g]||[]).forEach(function(x){if(sl.indexOf(x)<0)sl.push(x)})});
       if(sl.length){var sc=el('div',{class:'card'},[el('h2',{text:'🧘 Elongación · para terminar'}),el('div',{class:'muted',text:'30 s por lado, sin rebotar. Tildá lo que hiciste.',style:'margin-bottom:6px'})]);
