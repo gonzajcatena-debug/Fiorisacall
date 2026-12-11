@@ -422,7 +422,7 @@ function anatSVG(p,s,wd){
         nm=nm.trim();if(!nm)return;e.swapOf=e.swapOf||e.name;
         var pv=lastSets(nm,date),f2=fac(nm,sede);e.name=nm;e.muscle=MUSCLE[nm]||e.muscle;
         e.sets.forEach(function(st,i){if(st.done)return;st.kg=pv?Math.round(pv.sets[Math.min(i,pv.sets.length-1)].kg*fac(nm,pv.place)/f2*100)/100:0});
-        sv(date,true);render();
+        OPEN[e.id]=true;sv(date,true);render();setTimeout(function(){var c=document.getElementById('ex-'+e.id);if(c)c.scrollIntoView({block:'start'})},30);
       }
       var alts=(e.alts||[]).filter(function(a){return a!==e.name}),sw=el('div',{class:'sets',style:'margin-top:8px'});
       if(e.swapOf&&e.swapOf!==e.name)sw.appendChild(el('button',{class:'ghost',text:'↩ Volver a '+e.swapOf,onclick:function(){var o=e.swapOf;swapTo(o);e.swapOf=''}}));
