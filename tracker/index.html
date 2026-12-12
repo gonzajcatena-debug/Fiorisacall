@@ -369,7 +369,7 @@ function anatSVG(p,s,wd){
       w.appendChild(el('div',{class:'card'},[el('div',{class:'row'},[el('h2',{class:'sp',style:'margin:0',text:'Día '+d.prog.dia+(diaT(d.prog.dia)?' · '+diaT(d.prog.dia):'')}),cb]),el('div',{class:'muted',text:wLabel(d.prog.week)})]));
       var strip=el('div',{class:'sets'});
       d.ex.forEach(function(e){var dn=doneSets(e).length,tot=e.sets.length,ok=tot>0&&dn>=tot;
-        strip.appendChild(el('button',{class:ok?'':'ghost',text:(ok?'✓ ':'')+e.name+' '+dn+'/'+tot,onclick:function(){var t=document.getElementById('ex-'+e.id);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}}))});
+        strip.appendChild(el('button',{class:ok?'':'ghost',text:(ok?'✓ ':'')+e.name+' '+dn+'/'+tot,onclick:function(){var t=document.getElementById('ex-'+e.id);if(!t)return;document.querySelectorAll('details.exw[open]').forEach(function(o){if(o!==t)o.open=false});t.open=true;setTimeout(function(){t.scrollIntoView({behavior:'smooth',block:'start'})},30)}}))});
       w.appendChild(el('div',{class:'card'},[el('h2',{text:'Ejercicios · en el orden que puedas'}),strip]));
     }
 
