@@ -367,10 +367,6 @@ function anatSVG(p,s,wd){
       var cb=el('button',{class:'ghost',text:'Cambiar de día'}),armed=false;
       cb.addEventListener('click',function(){if(!armed){armed=true;cb.textContent='¿Seguro? Borra lo de hoy';return}d.ex=[];d.prog=null;d.skipAuto=true;persistDay(date,true);render()});
       w.appendChild(el('div',{class:'card'},[el('div',{class:'row'},[el('h2',{class:'sp',style:'margin:0',text:'Día '+d.prog.dia+(diaT(d.prog.dia)?' · '+diaT(d.prog.dia):'')}),cb]),el('div',{class:'muted',text:wLabel(d.prog.week)})]));
-      var strip=el('div',{class:'sets'});
-      d.ex.forEach(function(e){var dn=doneSets(e).length,tot=e.sets.length,ok=tot>0&&dn>=tot;
-        strip.appendChild(el('button',{class:ok?'':'ghost',text:(ok?'✓ ':'')+e.name+' '+dn+'/'+tot,onclick:function(){var t=document.getElementById('ex-'+e.id);if(!t)return;document.querySelectorAll('details.exw[open]').forEach(function(o){if(o!==t)o.open=false});t.open=true;setTimeout(function(){t.scrollIntoView({behavior:'smooth',block:'start'})},30)}}))});
-      w.appendChild(el('div',{class:'card'},[el('h2',{text:'Ejercicios · en el orden que puedas'}),strip]));
     }
 
     function addExtra(nm,mg){
@@ -415,7 +411,7 @@ function anatSVG(p,s,wd){
         el('button',{class:'ghost',text:'− Serie',onclick:function(){e.sets.pop();sv(date);render()}})]));
       dnEl=el('div',{class:'big'});vlEl=el('div',{class:'big'});refresh();
       card.appendChild(el('div',{class:'grid2',style:'margin-top:12px'},[el('div',{},[el('div',{class:'muted',text:'Series completadas'}),dnEl]),el('div',{},[el('div',{class:'muted',text:'Volumen registrado'}),vlEl])]));
-      card.appendChild(el('button',{style:'width:100%;margin-top:10px',text:inner&&e.fin?'💾 Guardar cambios':'✅ Terminé · guardar y cerrar',onclick:function(){if(!inner){sv(date,true);return}e.fin=true;OPEN[e.id]=false;sv(date,true);render();setTimeout(function(){var nx=document.querySelector('details.exw:not(.fin)');if(nx)nx.scrollIntoView({behavior:'smooth',block:'start'})},50)}}));
+      card.appendChild(el('button',{style:'width:100%;margin-top:10px',text:inner&&e.fin?'💾 Guardar cambios':'✅ Terminé · guardar y cerrar',onclick:function(){if(!inner){sv(date,true);return}e.fin=true;OPEN[e.id]=false;sv(date,true);render();setTimeout(function(){var me=document.getElementById('ex-'+e.id);if(me)me.scrollIntoView({behavior:'smooth',block:'start'})},50)}}));
       if(HOW[e.name])card.appendChild(el('details',{},[el('summary',{text:'📖 Técnica (guía general)'}),el('div',{class:'muted',text:HOW[e.name]+' Si tu entrenador te indicó otra cosa, manda él.',style:'margin-top:6px'})]));
       if(!e.extra&&ei<d.ex.length-1)card.appendChild(el('button',{class:'ghost',style:'margin-top:8px;width:100%',text:'⏭ Máquina ocupada · dejar para después',onclick:function(){d.ex.splice(ei,1);d.ex.push(e);sv(date,true);render();window.scrollTo({top:0,behavior:'smooth'})}}));
       function swapTo(nm){
@@ -440,7 +436,7 @@ function anatSVG(p,s,wd){
       return card;
     }
     function wrapEx(e,ei){
-      var dn=doneSets(e).length,cur=d.ex.filter(function(x){return !x.extra&&!x.fin})[0],op=OPEN[e.id]!=null?OPEN[e.id]:(e===cur);
+      var dn=doneSets(e).length,cur=d.ex.filter(function(x){return !x.extra&&!x.fin})[0],op=OPEN[e.id]!=null?OPEN[e.id]:false;
       var dt=el('details',{class:'card exw'+(e.fin?' fin':''),id:'ex-'+e.id},[el('summary',{class:'exs'},[el('span',{class:'exn',text:(e.fin?'✓ ':'')+e.name}),el('span',{class:'muted',text:(e.muscle||'')+' · '+dn+'/'+e.sets.length+' series',style:'font-weight:400;font-size:13px'})]),mk(e,ei,false,true)]);
       if(op)dt.open=true;dt.addEventListener('toggle',function(){OPEN[e.id]=dt.open});return dt}
     function newEx(x,g){var prev=lastSets(x,date),f=fac(x,d.sede),kg=prev?Math.round(prev.sets[0].kg*fac(x,prev.place)/f*100)/100:0;return {id:uid(),name:x,extra:true,muscle:g||MUSCLE[x]||'',alts:ALTS[x]||[],sets:[0,1,2].map(function(){return {kg:kg,reps:0,done:false}})}}
