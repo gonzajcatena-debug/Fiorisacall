@@ -355,6 +355,8 @@ function anatSVG(p,s,wd){
     sel.addEventListener('change',function(){d.sede=sel.value;persistDay(date);render()});
     w.appendChild(el('div',{class:'card'},[el('div',{class:'row'},[el('h2',{text:'Sede',style:'margin:0'}),el('div',{class:'sp'},[sel])])]));
     if(!nDias()){w.appendChild(el('div',{class:'card'},[el('h2',{text:'Primero cargá tu rutina'}),el('div',{class:'muted',text:'Tocá 👤 arriba a la derecha → "Mi rutina" y pegá tus ejercicios. Después volvé acá.'})]));return w}
+    function restDay(){d.ex=[];d.prog=null;d.skipAuto=true;d.rest=true;persistDay(date,true);render()}
+    if(d.rest&&!d.ex.length){var nx=suggestDia(date);w.appendChild(el('div',{class:'card'},[el('h2',{text:'😴 Hoy descansás',style:'margin:0 0 6px'}),el('div',{class:'muted',text:'La rutina no avanza: el próximo día que entrenes te toca Día '+nx+(diaT(nx)?' · '+diaT(nx):'')+'.',style:'margin-bottom:10px'}),el('button',{class:'ghost',text:'Entrenar igual hoy',onclick:function(){d.rest=false;d.skipAuto=false;persistDay(date,true);render()}})]));return w}
     if(!d.ex.length&&!d.prog&&!d.skipAuto&&date===today())loadDia(d,suggestDia(date),Math.min(8,Math.max(1,weekOf(date))),true);
 
     if(!d.prog||!d.ex.length){
@@ -362,11 +364,12 @@ function anatSVG(p,s,wd){
       var wsel=el('select');for(var i=1;i<=8;i++){var o=el('option',{value:String(i),text:wLabel(i)});if(i===defW)o.selected=true;wsel.appendChild(o)}
       var nd=suggestDia(date),bs=el('div',{class:'sets'});
       for(var dn=1;dn<=nDias();dn++)(function(n){bs.appendChild(el('button',{class:n===nd?'':'ghost',style:'text-align:left',text:'Día '+n+(diaT(n)?' · '+diaT(n):'')+(isPri(n)?' · 🍑 prioridad':'')+(n===nd?' ★':''),onclick:function(){loadDia(d,n,+wsel.value)}}))})(dn);
-      w.appendChild(el('div',{class:'card'},[el('h2',{text:'¿Qué día entrenás hoy?'}),wsel,el('div',{class:'muted',text:'★ = el que sigue. Tocá un día y se arma con los ejercicios base de esa semana.',style:'margin:8px 0'}),bs]));
+      var rb=el('button',{class:'ghost',style:'width:100%;margin-top:8px',text:'😴 Hoy no entreno',onclick:restDay});w.appendChild(el('div',{class:'card'},[el('h2',{text:'¿Qué día entrenás hoy?'}),wsel,el('div',{class:'muted',text:'★ = el que sigue. Tocá un día y se arma con los ejercicios base de esa semana.',style:'margin:8px 0'}),bs,rb]));
     }else{
       var cb=el('button',{class:'ghost',text:'Cambiar de día'}),armed=false;
       cb.addEventListener('click',function(){if(!armed){armed=true;cb.textContent='¿Seguro? Borra lo de hoy';return}d.ex=[];d.prog=null;d.skipAuto=true;persistDay(date,true);render()});
-      w.appendChild(el('div',{class:'card'},[el('div',{class:'row'},[el('h2',{class:'sp',style:'margin:0',text:'Día '+d.prog.dia+(diaT(d.prog.dia)?' · '+diaT(d.prog.dia):'')}),cb]),el('div',{class:'muted',text:wLabel(d.prog.week)})]));
+      var started=d.ex.some(function(e){return doneSets(e).length});
+      w.appendChild(el('div',{class:'card'},[el('div',{class:'row'},[el('h2',{class:'sp',style:'margin:0',text:'Día '+d.prog.dia+(diaT(d.prog.dia)?' · '+diaT(d.prog.dia):'')}),cb]),el('div',{class:'muted',text:wLabel(d.prog.week)}),started?null:el('button',{class:'ghost',style:'width:100%;margin-top:8px',text:'😴 Hoy no entreno · pasa para mañana',onclick:restDay})]));
     }
 
     function addExtra(nm,mg){
