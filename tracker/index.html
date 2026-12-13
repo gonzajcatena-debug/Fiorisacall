@@ -78,7 +78,7 @@ details.exw{margin-top:0}details.exw>summary.exs{display:flex;flex-direction:col
   function shift(s,n){var p=s.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]+n);return fmt(d)}
   function uid(){return Math.random().toString(36).slice(2,9)}
   function num(v){var t=String(v).replace(/,/g,'.');if(t.indexOf('+')>=0)return Math.round(t.split('+').reduce(function(a,x){var n=parseFloat(x);return a+(isFinite(n)?n:0)},0)*100)/100;var n=parseFloat(t);return isFinite(n)?n:0}
-  function day(d){var x=days[d]||(days[d]={date:d,meals:[],ex:[],weight:0});if(!x.supps)x.supps={};if(x.note==null)x.note='';return x}
+  function day(d){var x=days[d]||(days[d]={date:d,meals:[],ex:[],weight:0});if(!Array.isArray(x.meals))x.meals=[];if(!Array.isArray(x.ex))x.ex=[];if(!x.supps)x.supps={};if(x.note==null)x.note='';return x}
   function el(t,a,kids){var e=document.createElement(t);a=a||{};for(var k in a){if(k==='text')e.textContent=a[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}(kids||[]).forEach(function(c){if(c)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
   function setStatus(m){document.getElementById('st').textContent='';document.getElementById('st2').textContent=m||''}
 
@@ -100,7 +100,7 @@ details.exw{margin-top:0}details.exw>summary.exs{display:flex;flex-direction:col
   }
   function ensureCfg(){if(!settings.sedes||!settings.sedes.length)settings.sedes=['Unicenter','Center Norte'];if(!settings.routine)settings.routine={};if(!settings.equiv)settings.equiv={};if(!settings.supps)settings.supps=['Creatina','Proteína'];if(!settings.stdDay)settings.stdDay=[];if(!settings.progStart){settings.progStart=mondayOf(today());cfgFlag=true}if(!settings.titles)settings.titles={};if(!settings.defaultSede)settings.defaultSede=settings.sedes.indexOf('Center Norte')>=0?'Center Norte':settings.sedes[0];if(settings.sedes.indexOf(settings.defaultSede)<0)settings.defaultSede=settings.sedes[0];if(settings.cycle==null)settings.cycle='';if(!settings.routineText)settings.routineText=''}
   function init(){
-    var l=lsGet('gf-days');if(l)days=l;var c=lsGet('gf-cfg');if(c)settings=c;
+    var l=lsGet('gf-days');if(l){days=l;Object.keys(days).forEach(function(k){var v=days[k]||(days[k]={});if(!Array.isArray(v.meals))v.meals=[];if(!Array.isArray(v.ex))v.ex=[];if(!v.date)v.date=k})}var c=lsGet('gf-cfg');if(c)settings=c;
     ensureCfg();render();
     var done=false;
     (async function(){
@@ -112,7 +112,7 @@ details.exw{margin-top:0}details.exw>summary.exs{display:flex;flex-direction:col
         var cfg=db.collection('data/users/'+id).doc('settings');
         var s=await cfg.get();if(s.exists)settings=Object.assign(settings,s.data());
         var snap=await daysCol.get();
-        var fromDb={};snap.docs.forEach(function(x){fromDb[x.id]=JSON.parse(JSON.stringify(x.data()))});
+        var fromDb={};snap.docs.forEach(function(x){var v=JSON.parse(JSON.stringify(x.data()));if(!Array.isArray(v.meals))v.meals=[];if(!Array.isArray(v.ex))v.ex=[];if(!v.date)v.date=x.id;fromDb[x.id]=v});
         days=Object.assign({},days,fromDb);ensureCfg();if(cfgFlag){cfgFlag=false;persistSettings()}
         store={days:daysCol,cfg:cfg};done=true;setStatus('Sincronizado ✓');render();
       }catch(e){}
