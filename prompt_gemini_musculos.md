@@ -1,13 +1,81 @@
-# Prompts para Gemini: un mensaje por imagen
-
-Por qué salían 3 imágenes repetidas: Gemini hace como mucho 1 a 4 imágenes por mensaje y con una lista larga se confunde y repite la primera. Solución: **un ejercicio por mensaje**.
+# Prompt único para Gemini (por tandas)
 
 Cómo usarlo:
-1. Abrí una charla nueva en Gemini.
-2. Copiá y mandá **un solo bloque** (por ejemplo el 1). Esperá la imagen y descargala con el nombre que dice el bloque.
-3. Mandá el bloque siguiente. Si una imagen sale igual a la anterior, mandá el mismo bloque en una charla nueva.
+1. Charla nueva en Gemini. Copiá TODO el bloque de abajo y mandalo.
+2. Gemini hace las imágenes de a una, en orden, hasta que se le acabe el límite.
+3. Al final te dice «LLEGUÉ HASTA EL N». Guardá las imágenes y pasámelas todas juntas (seleccionás varias en la galería y las mandás de una vez).
+4. Para la próxima tanda, mandá el mismo bloque pero cambiá la primera línea: «EMPEZÁ EN: 11» (el número que sigue).
+
+```
+EMPEZÁ EN: 1
+
+Vas a generar imágenes de anatomía, UNA POR EJERCICIO, en orden, empezando por el número de arriba y siguiendo con el siguiente, sin saltear ninguno y sin repetir ninguno. Cada imagen tiene que ser distinta: cambian el título y los músculos pintados.
+
+Hacé todas las que puedas en esta respuesta. Si se te va a terminar el límite, cortá en la última imagen TERMINADA: no empieces una que no vas a poder terminar.
+
+Debajo de cada imagen escribí una línea con su número y nombre de archivo, por ejemplo: «27 – 27-dominadas-polea.png».
+
+Al final de todo escribí, en una línea aparte: «LLEGUÉ HASTA EL N» (N = el último número terminado) y, si hiciste los 42, «✅ COMPLETADO».
+
+ESTILO (igual en todas):
+- Vertical 3:4, fondo azul marino oscuro con grilla técnica tenue.
+- Cuerpo humano masculino atlético SIN PIEL, estilo atlas de anatomía (écorché): se ven las fibras de cada músculo, tendones y fascias, en gris plateado realista.
+- Dos vistas lado a lado: «VISTA ANTERIOR (Frente)» a la izquierda y «VISTA POSTERIOR (Espalda)» a la derecha.
+- En ROJO intenso SOLO los músculos ROJO del ejercicio; en CELESTE SOLO los músculos CELESTE. El resto en gris. El color cubre exactamente esos músculos, anatómicamente correcto, con las fibras visibles.
+- Arriba: «ANÁLISIS DE ACTIVACIÓN MUSCULAR» y debajo «Ejercicio: <nombre>». Entre los dos cuerpos, dos miniaturas chicas del ejercicio (inicio y final, con flecha).
+- Abajo la leyenda: cuadrado rojo «TRABAJO PRINCIPAL:» + músculos rojos; cuadrado celeste «TRABAJO SECUNDARIO (ayuda):» + músculos celestes.
+- Texto en español sin errores, letra blanca sans-serif, sin marcas de agua.
+
+LISTA (número. archivo | ejercicio | ROJO | CELESTE):
+1. 01-press-inclinado-smith | Press inclinado en Smith | ROJO: pecho alto (haz clavicular) | CELESTE: deltoides anterior, tríceps
+2. 02-press-plano-mancuerna | Press plano con mancuerna | ROJO: pecho medio | CELESTE: deltoides anterior, tríceps
+3. 03-pec-deck | Pec deck (aperturas en máquina) | ROJO: pecho medio | CELESTE: pecho alto, deltoides anterior
+4. 04-vuelos-laterales-polea | Vuelos laterales en polea | ROJO: deltoides lateral | CELESTE: trapecio superior, supraespinoso
+5. 05-vuelos-laterales-mancuerna | Vuelos laterales con mancuerna | ROJO: deltoides lateral | CELESTE: trapecio superior, deltoides anterior
+6. 06-triceps-cuerda | Extensión de tríceps en cuerda (polea alta) | ROJO: tríceps (cabeza lateral y medial) | CELESTE: tríceps cabeza larga, antebrazo
+7. 07-triceps-unilateral-cuerda | Extensión de tríceps a un brazo en polea | ROJO: tríceps (las tres cabezas) | CELESTE: antebrazo
+8. 08-remo-menton-smith | Remo al mentón en Smith | ROJO: deltoides lateral, trapecio superior | CELESTE: deltoides anterior, bíceps
+9. 09-remo-hammer | Remo en máquina Hammer | ROJO: espalda media (romboides, trapecio medio), dorsal bajo | CELESTE: deltoides posterior, bíceps, redondo mayor
+10. 10-jalon-supino | Jalón agarre supino | ROJO: dorsal ancho (alto y bajo) | CELESTE: bíceps, redondo mayor, trapecio inferior
+11. 11-pullover-polea | Pullover con polea | ROJO: dorsal ancho, redondo mayor | CELESTE: tríceps cabeza larga, pecho bajo
+12. 12-vuelos-posteriores-polea | Vuelos posteriores con polea | ROJO: deltoides posterior | CELESTE: romboides, trapecio medio
+13. 13-curl-banco-inclinado | Curl de bíceps en banco inclinado | ROJO: bíceps (cabeza larga) | CELESTE: braquial, braquiorradial
+14. 14-curl-scott | Curl Scott (predicador) | ROJO: bíceps (cabeza corta), braquial | CELESTE: braquiorradial
+15. 15-crunch-polea | Crunch en polea (arrodillado) | ROJO: recto abdominal | CELESTE: oblicuos
+16. 16-elevacion-piernas-colgado | Elevación de piernas colgado | ROJO: recto abdominal (parte baja), psoas/flexores de cadera | CELESTE: oblicuos, antebrazos (agarre)
+17. 17-prensa-45 | Prensa 45 grados | ROJO: cuádriceps, glúteo mayor | CELESTE: aductores, isquiotibiales
+18. 18-sentadilla-multipower | Sentadilla en multipower (Smith) | ROJO: cuádriceps, glúteo mayor | CELESTE: aductores, erectores espinales, abdomen
+19. 19-tijeras | Tijeras (estocada estática) | ROJO: cuádriceps, glúteo mayor | CELESTE: glúteo medio, aductores, isquiotibiales
+20. 20-curl-femoral-acostado | Curl femoral acostado | ROJO: isquiotibiales | CELESTE: gemelos
+21. 21-elevacion-talones | Elevación de talones (sentado / en máquina) | ROJO: gemelos y sóleo | CELESTE: ninguno
+22. 22-reverse-fly-pec-deck | Reverse fly en pec deck | ROJO: deltoides posterior | CELESTE: romboides, trapecio medio
+23. 23-peso-muerto-rumano-mancuernas | Peso muerto rumano con mancuernas | ROJO: isquiotibiales, glúteo mayor | CELESTE: erectores espinales, trapecio, antebrazos
+24. 24-hip-thrust-barra | Hip thrust con barra | ROJO: glúteo mayor | CELESTE: isquiotibiales, glúteo medio, cuádriceps
+25. 25-press-convergente | Press convergente en máquina | ROJO: pecho medio y bajo | CELESTE: deltoides anterior, tríceps
+26. 26-remo-un-brazo-polea-baja | Remo a un brazo con polea baja | ROJO: dorsal bajo, espalda media | CELESTE: bíceps, deltoides posterior, redondo mayor
+27. 27-dominadas-polea | Dominadas en polea / asistidas | ROJO: dorsal ancho (alto y bajo), redondo mayor | CELESTE: bíceps, braquiorradial, trapecio medio e inferior
+28. 28-cruce-poleas | Cruce de poleas | ROJO: pecho medio y bajo | CELESTE: deltoides anterior
+29. 29-curl-barra-z | Curl con barra Z | ROJO: bíceps | CELESTE: braquial, braquiorradial
+30. 30-extension-francesa-polea | Extensión francesa en polea (por encima de la cabeza) | ROJO: tríceps (cabeza larga) | CELESTE: tríceps lateral y medial
+31. 31-elevacion-talones-pie | Elevación de talones de pie | ROJO: gemelos | CELESTE: sóleo
+32. 32-curl-martillo | Curl martillo con mancuernas | ROJO: braquial, braquiorradial | CELESTE: bíceps
+33. 33-hip-thrust-maquina | Hip thrust en máquina | ROJO: glúteo mayor | CELESTE: isquiotibiales, glúteo medio
+34. 34-hack-pendular | Hack pendular | ROJO: cuádriceps, glúteo mayor | CELESTE: aductores
+35. 35-extension-cuadriceps | Extensión de cuádriceps (sillón) | ROJO: cuádriceps | CELESTE: ninguno
+36. 36-curl-femoral-sentado | Curl femoral sentado | ROJO: isquiotibiales | CELESTE: gemelos
+37. 37-estocadas-caminadas | Estocadas caminadas | ROJO: glúteo mayor, cuádriceps | CELESTE: glúteo medio, aductores, isquiotibiales
+38. 38-patada-gluteo-maquina | Patada de glúteo en máquina | ROJO: glúteo mayor | CELESTE: isquiotibiales, glúteo medio
+39. 39-crunch-maquina | Crunch en máquina | ROJO: recto abdominal | CELESTE: oblicuos
+40. 40-fondos-asistidos | Fondos asistidos en máquina | ROJO: tríceps, pecho bajo | CELESTE: deltoides anterior
+41. 41-abduccion-maquina | Abducción de cadera en máquina | ROJO: glúteo medio y menor | CELESTE: tensor de la fascia lata, glúteo mayor (parte superior)
+42. 42-aduccion-maquina | Aducción de cadera en máquina | ROJO: aductores | CELESTE: grácil, pectíneo
+```
 
 ---
+
+# Plan B: un bloque por ejercicio
+
+Si el prompt único repite imágenes, usá estos bloques de a uno.
 
 ## 1/42 · 01-press-inclinado-smith
 
